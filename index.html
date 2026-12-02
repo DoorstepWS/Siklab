@@ -752,490 +752,588 @@
     &copy; 2026 • Siklab Official Publication • Lapuz National High School
   </footer>
   
-    <script>
-    // =========================================================================
-    // CONFIGURATION:
-    // 1. Data is ALWAYS saved to localStorage so it works immediately offline/local.
-    // 2. To sync across multiple users/devices via Supabase, paste your Project URL
-    //    and anon public key below and create a `siklab_posts` table in Supabase.
-    // =========================================================================
-    const SIKLAB_CONFIG = Object.freeze({
-      ADMIN_PASS: "304554/siklab",
-      STORAGE_KEY: "siklab_lapuz_nhs_v1",
-      SUPABASE_URL: "https://nqbpocylblgvpjhgadnt.supabase.co",      // e.g., "https://your-project-ref.supabase.co"
-      SUPABASE_ANON_KEY: "sb_publishable_NVCw8kvuXlD_5IGF9_cyxw_1TizzYQN", // e.g., "eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-      SUPABASE_TABLE: "siklab_posts"
-    });
+  <script>
+  const SIKLAB_CONFIG = Object.freeze({
+    ADMIN_PASS: "304554/siklab",
+    STORAGE_KEY: "siklab_lapuz_nhs_v1",
+    SUPABASE_URL: "https://nqbpocylblgvpjhgadnt.supabase.co",
+    SUPABASE_ANON_KEY: "sb_publishable_NVCw8kvuXlD_5IGF9_cyxw_1TizzYQN",
+    SUPABASE_TABLE: "siklab_posts",
+    POLL_INTERVAL_MS: 15000
+  });
 
-    const logoSrc = document.getElementById("siklabCoverLogo").src;
+  const logoSrc = document.getElementById("siklabCoverLogo").src;
 
-    const SEED_DATA = {
-      isFollowing: false,
-      publications: [
-        {
-          id: 1,
-          category: "Editorial",
-          title: "Igniting Inquiry and Integrity in Campus Journalism",
-          body: "Siklab serves as the official student publication of Lapuz National High School, dedicated to accurate reporting, thoughtful essays, and educational documentation for the entire academic community.",
-          imageUrl: "",
-          date: "December 2026"
-        },
-        {
-          id: 2,
-          category: "Academic Bulletin",
-          title: "Documentation Standards for Student Contributors",
-          body: "All submissions undergo editorial review to verify facts, clarity, and academic tone. Visitors can browse recent publications, watch reels, and view organized school albums.",
-          imageUrl: "",
-          date: "November 2026"
-        }
-      ],
-      reels: [
-        {
-          id: 1,
-          title: "Campus Highlights & Editorial Briefing",
-          description: "Official video feature uploaded by the Siklab editorial team.",
-          videoUrl: ""
-        }
-      ],
-      albums: [
-        {
-          albumName: "School Activities & Campus Life",
-          photos: [
-            {
-              url: logoSrc,
-              caption: "Siklab Official Emblem • Lapuz NHS"
-            }
-          ]
-        }
-      ]
-    };
-
-    function readLocalStorage() {
-      try {
-        const raw = localStorage.getItem(SIKLAB_CONFIG.STORAGE_KEY);
-        if (!raw) return structuredClone(SEED_DATA);
-        const parsed = JSON.parse(raw);
-        return {
-          isFollowing: Boolean(parsed.isFollowing),
-          publications: Array.isArray(parsed.publications) ? parsed.publications : structuredClone(SEED_DATA.publications),
-          reels: Array.isArray(parsed.reels) ? parsed.reels : structuredClone(SEED_DATA.reels),
-          albums: Array.isArray(parsed.albums) ? parsed.albums : structuredClone(SEED_DATA.albums)
-        };
-      } catch {
-        return structuredClone(SEED_DATA);
+  const DEFAULT_DATA = {
+    isFollowing: false,
+    publications: [
+      {
+        id: 1,
+        category: "Editorial",
+        title: "Igniting Inquiry and Integrity in Campus Journalism",
+        body: "Siklab serves as the official student publication of Lapuz National High School, dedicated to accurate reporting, thoughtful essays, and educational documentation for the entire academic community.",
+        imageUrl: "",
+        date: "December 2026"
+      },
+      {
+        id: 2,
+        category: "Academic Bulletin",
+        title: "Documentation Standards for Student Contributors",
+        body: "All submissions undergo editorial review to verify facts, clarity, and academic tone. Visitors can read recent publications, watch reels, and view organized school albums.",
+        imageUrl: "",
+        date: "November 2026"
       }
+    ],
+    reels: [
+      {
+        id: 1,
+        title: "Campus Highlights & Editorial Briefing",
+        description: "Official video feature uploaded by the Siklab editorial team.",
+        videoUrl: ""
+      }
+    ],
+    albums: [
+      {
+        albumName: "School Activities & Campus Life",
+        photos: [
+          {
+            url: logoSrc,
+            caption: "Siklab Official Emblem • Lapuz NHS"
+          }
+        ]
+      }
+    ]
+  };
+
+  function cloneData(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function readLocalStorage() {
+    try {
+      const raw = localStorage.getItem(SIKLAB_CONFIG.STORAGE_KEY);
+      if (!raw) return cloneData(DEFAULT_DATA);
+      const parsed = JSON.parse(raw);
+      return {
+        isFollowing: Boolean(parsed.isFollowing),
+        publications: Array.isArray(parsed.publications) ? parsed.publications : cloneData(DEFAULT_DATA.publications),
+        reels: Array.isArray(parsed.reels) ? parsed.reels : cloneData(DEFAULT_DATA.reels),
+        albums: Array.isArray(parsed.albums) ? parsed.albums : cloneData(DEFAULT_DATA.albums)
+      };
+    } catch (err) {
+      return cloneData(DEFAULT_DATA);
+    }
+  }
+
+  function writeLocalStorage() {
+    localStorage.setItem(SIKLAB_CONFIG.STORAGE_KEY, JSON.stringify({
+      isFollowing: state.isFollowing,
+      publications: state.publications,
+      reels: state.reels,
+      albums: state.albums
+    }));
+  }
+
+  let state = {
+    ...readLocalStorage(),
+    isAdmin: false,
+    lastLatestId: 0
+  };
+
+  function escapeHTML(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function switchTab(tabName, btnEl) {
+    document.querySelectorAll(".page").forEach(function(page) {
+      page.classList.remove("active");
+    });
+    const targetPage = document.getElementById(tabName);
+    if (targetPage) {
+      targetPage.classList.add("active");
     }
 
-    function writeLocalStorage() {
-      localStorage.setItem(SIKLAB_CONFIG.STORAGE_KEY, JSON.stringify({
-        isFollowing: state.isFollowing,
-        publications: state.publications,
-        reels: state.reels,
-        albums: state.albums
-      }));
+    document.querySelectorAll(".tab-btn").forEach(function(btn) {
+      btn.classList.remove("active");
+    });
+    if (btnEl) {
+      btnEl.classList.add("active");
     }
+  }
 
-    let state = {
-      ...readLocalStorage(),
-      isAdmin: false
-    };
+  function showNotifBanner(message) {
+    const banner = document.getElementById("notifBanner");
+    document.getElementById("notifBannerText").textContent = message;
+    banner.classList.add("show");
+  }
 
-    function escapeHTML(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
+  function hideNotifBanner() {
+    document.getElementById("notifBanner").classList.remove("show");
+  }
 
-    function switchTab(tabName, btnEl) {
-      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-      document.getElementById(tabName)?.classList.add("active");
+  async function toggleFollow() {
+    state.isFollowing = !state.isFollowing;
+    writeLocalStorage();
+    renderFollowState();
 
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      btnEl?.classList.add("active");
-    }
-
-    function showNotifBanner(message) {
-      const banner = document.getElementById("notifBanner");
-      document.getElementById("notifBannerText").textContent = message;
-      banner.classList.add("show");
-    }
-
-    function hideNotifBanner() {
-      document.getElementById("notifBanner").classList.remove("show");
-    }
-
-    async function toggleFollow() {
-      state.isFollowing = !state.isFollowing;
-      writeLocalStorage();
-      renderFollowState();
-
-      if (state.isFollowing) {
-        if ("Notification" in window) {
-          if (Notification.permission === "granted") {
+    if (state.isFollowing) {
+      if ("Notification" in window) {
+        if (Notification.permission === "granted") {
+          new Notification("Siklab • Lapuz NHS", {
+            body: "Push notifications enabled for new Siklab publications."
+          });
+          showNotifBanner("Following Siklab — Push notifications are active.");
+        } else if (Notification.permission !== "denied") {
+          const permission = await Notification.requestPermission();
+          if (permission === "granted") {
             new Notification("Siklab • Lapuz NHS", {
-              body: "Push notifications enabled for new Siklab publications."
+              body: "You will now receive push notifications for new releases."
             });
-            showNotifBanner("Following Siklab — Push notifications are active.");
-          } else if (Notification.permission !== "denied") {
-            const permission = await Notification.requestPermission();
-            if (permission === "granted") {
-              new Notification("Siklab • Lapuz NHS", {
-                body: "You will now receive push notifications for new releases."
-              });
-              showNotifBanner("Following Siklab — Push notifications enabled.");
-            } else {
-              showNotifBanner("Following Siklab — In-app alerts are active.");
-            }
+            showNotifBanner("Following Siklab — Push notifications enabled.");
           } else {
             showNotifBanner("Following Siklab — In-app alerts are active.");
           }
         } else {
-          showNotifBanner("Following Siklab — Publication alerts active.");
+          showNotifBanner("Following Siklab — In-app alerts are active.");
         }
       } else {
-        showNotifBanner("Unfollowed Siklab — Push notifications turned off.");
+        showNotifBanner("Following Siklab — Publication alerts active.");
       }
+    } else {
+      showNotifBanner("Unfollowed Siklab — Push notifications turned off.");
+    }
+  }
+
+  function renderFollowState() {
+    const btn = document.getElementById("followBtn");
+    const icon = document.getElementById("followIcon");
+    const label = document.getElementById("followLabel");
+
+    if (state.isFollowing) {
+      btn.classList.add("following");
+      icon.className = "fa-solid fa-bell";
+      label.textContent = "Following";
+    } else {
+      btn.classList.remove("following");
+      icon.className = "fa-regular fa-bell";
+      label.textContent = "Follow";
+    }
+  }
+
+  function openAdminModal() {
+    document.getElementById("adminError").style.display = "none";
+    document.getElementById("adminPassInput").value = "";
+    document.getElementById("adminModal").classList.add("open");
+    document.getElementById("adminPassInput").focus();
+  }
+
+  function closeAdminModal() {
+    document.getElementById("adminModal").classList.remove("open");
+  }
+
+  function verifyAdminPasskey() {
+    const input = document.getElementById("adminPassInput").value.trim();
+    if (input === SIKLAB_CONFIG.ADMIN_PASS) {
+      state.isAdmin = true;
+      closeAdminModal();
+      document.getElementById("adminStudio").classList.add("unlocked");
+      toggleStudioFields();
+    } else {
+      document.getElementById("adminError").style.display = "block";
+    }
+  }
+
+  function logoutAdmin() {
+    state.isAdmin = false;
+    document.getElementById("adminStudio").classList.remove("unlocked");
+  }
+
+  function toggleStudioFields() {
+    const target = document.getElementById("postSection").value;
+    const fileInput = document.getElementById("postMediaFile");
+    const fileLabel = document.getElementById("fileInputLabel");
+    const bodyField = document.getElementById("fieldBody");
+    const catLabel = document.querySelector("label[for='postCategory']");
+
+    fileInput.value = "";
+    document.getElementById("uploadPreviewBox").style.display = "none";
+    document.getElementById("previewMediaContainer").innerHTML = "";
+
+    if (target === "home") {
+      fileInput.accept = "image/*";
+      fileLabel.textContent = "Select Publication Cover Photo (Optional)";
+      bodyField.style.display = "block";
+      catLabel.textContent = "Category";
+    } else if (target === "reels") {
+      fileInput.accept = "video/*";
+      fileLabel.textContent = "Select Video File (MP4, WebM)";
+      bodyField.style.display = "block";
+      catLabel.textContent = "Topic Tag";
+    } else if (target === "albums") {
+      fileInput.accept = "image/*";
+      fileLabel.textContent = "Select Album Photo File";
+      bodyField.style.display = "none";
+      catLabel.textContent = "Album Name";
+    }
+  }
+
+  function previewSelectedFile(event) {
+    const file = event.target.files && event.target.files[0];
+    const previewBox = document.getElementById("uploadPreviewBox");
+    const container = document.getElementById("previewMediaContainer");
+    const nameLabel = document.getElementById("previewFileName");
+
+    if (!file) {
+      previewBox.style.display = "none";
+      return;
     }
 
-    function renderFollowState() {
-      const btn = document.getElementById("followBtn");
-      const icon = document.getElementById("followIcon");
-      const label = document.getElementById("followLabel");
+    const objectUrl = URL.createObjectURL(file);
+    nameLabel.textContent = "Selected File: " + file.name + " (" + (file.size / 1024 / 1024).toFixed(2) + " MB)";
+    container.innerHTML = "";
 
-      if (state.isFollowing) {
-        btn.classList.add("following");
-        icon.className = "fa-solid fa-bell";
-        label.textContent = "Following";
-      } else {
-        btn.classList.remove("following");
-        icon.className = "fa-regular fa-bell";
-        label.textContent = "Follow";
-      }
+    if (file.type.startsWith("video/")) {
+      const vid = document.createElement("video");
+      vid.src = objectUrl;
+      vid.controls = true;
+      container.appendChild(vid);
+    } else if (file.type.startsWith("image/")) {
+      const img = document.createElement("img");
+      img.src = objectUrl;
+      img.alt = "Selected preview";
+      container.appendChild(img);
     }
 
-    function openAdminModal() {
-      document.getElementById("adminError").style.display = "none";
-      document.getElementById("adminPassInput").value = "";
-      document.getElementById("adminModal").classList.add("open");
-      document.getElementById("adminPassInput").focus();
-    }
+    previewBox.style.display = "block";
+  }
 
-    function closeAdminModal() {
-      document.getElementById("adminModal").classList.remove("open");
-    }
+  function fileToDataURL(file) {
+    return new Promise(function(resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function() {
+        resolve(reader.result);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
 
-    function verifyAdminPasskey() {
-      const input = document.getElementById("adminPassInput").value.trim();
-      if (input === SIKLAB_CONFIG.ADMIN_PASS) {
-        state.isAdmin = true;
-        closeAdminModal();
-        document.getElementById("adminStudio").classList.add("unlocked");
-        toggleStudioFields();
-      } else {
-        document.getElementById("adminError").style.display = "block";
-      }
-    }
+  function hasSupabaseConfig() {
+    return Boolean(
+      SIKLAB_CONFIG.SUPABASE_URL.trim() &&
+      SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim()
+    );
+  }
 
-    function logoutAdmin() {
-      state.isAdmin = false;
-      document.getElementById("adminStudio").classList.remove("unlocked");
-    }
+  function getSupabaseHeaders(extraHeaders) {
+    const key = SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim();
+    return Object.assign({
+      "apikey": key,
+      "Authorization": "Bearer " + key
+    }, extraHeaders || {});
+  }
 
-    function toggleStudioFields() {
-      const target = document.getElementById("postSection").value;
-      const fileInput = document.getElementById("postMediaFile");
-      const fileLabel = document.getElementById("fileInputLabel");
-      const bodyField = document.getElementById("fieldBody");
-      const catLabel = document.querySelector("label[for='postCategory']");
-
-      fileInput.value = "";
-      document.getElementById("uploadPreviewBox").style.display = "none";
-      document.getElementById("previewMediaContainer").innerHTML = "";
-
-      if (target === "home") {
-        fileInput.accept = "image/*";
-        fileLabel.textContent = "Select Publication Cover Photo (Optional)";
-        bodyField.style.display = "block";
-        catLabel.textContent = "Category";
-      } else if (target === "reels") {
-        fileInput.accept = "video/*";
-        fileLabel.textContent = "Select Video File (MP4, WebM)";
-        bodyField.style.display = "block";
-        catLabel.textContent = "Topic Tag";
-      } else if (target === "albums") {
-        fileInput.accept = "image/*";
-        fileLabel.textContent = "Select Album Photo File";
-        bodyField.style.display = "none";
-        catLabel.textContent = "Album Name";
-      }
-    }
-
-    function previewSelectedFile(event) {
-      const file = event.target.files?.[0];
-      const previewBox = document.getElementById("uploadPreviewBox");
-      const container = document.getElementById("previewMediaContainer");
-      const nameLabel = document.getElementById("previewFileName");
-
-      if (!file) {
-        previewBox.style.display = "none";
-        return;
-      }
-
-      const objectUrl = URL.createObjectURL(file);
-      nameLabel.textContent = `Selected File: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
-      container.innerHTML = "";
-
-      if (file.type.startsWith("video/")) {
-        const vid = document.createElement("video");
-        vid.src = objectUrl;
-        vid.controls = true;
-        container.appendChild(vid);
-      } else if (file.type.startsWith("image/")) {
-        const img = document.createElement("img");
-        img.src = objectUrl;
-        img.alt = "Selected preview";
-        container.appendChild(img);
-      }
-
-      previewBox.style.display = "block";
-    }
-
-    function fileToDataURL(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+  function applyRowsToState(rows) {
+    state.publications = rows
+      .filter(function(r) { return r.section === "home"; })
+      .map(function(r) {
+        return {
+          id: r.id,
+          category: r.category || "Editorial",
+          title: r.title,
+          body: r.body || "",
+          imageUrl: r.media_url || "",
+          date: r.date_label || "Recent"
+        };
       });
-    }
 
-    function hasSupabaseConfig() {
-      return Boolean(SIKLAB_CONFIG.SUPABASE_URL && SIKLAB_CONFIG.SUPABASE_ANON_KEY);
-    }
-
-    async function pushToSupabase(record) {
-      if (!hasSupabaseConfig()) return;
-      const endpoint = `${SIKLAB_CONFIG.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${SIKLAB_CONFIG.SUPABASE_TABLE}`;
-      await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SIKLAB_CONFIG.SUPABASE_ANON_KEY,
-          "Authorization": `Bearer ${SIKLAB_CONFIG.SUPABASE_ANON_KEY}`,
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify(record)
+    state.reels = rows
+      .filter(function(r) { return r.section === "reels"; })
+      .map(function(r) {
+        return {
+          id: r.id,
+          title: r.title,
+          description: r.body || r.category || "",
+          videoUrl: r.media_url || ""
+        };
       });
-    }
 
-    async function syncAll(manual = false) {
-      const statusText = document.getElementById("syncStatusText");
-      if (manual) statusText.textContent = "Syncing publications...";
-
-      if (hasSupabaseConfig()) {
-        try {
-          const endpoint = `${SIKLAB_CONFIG.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${SIKLAB_CONFIG.SUPABASE_TABLE}?select=*&order=id.desc`;
-          const res = await fetch(endpoint, {
-            headers: {
-              "apikey": SIKLAB_CONFIG.SUPABASE_ANON_KEY,
-              "Authorization": `Bearer ${SIKLAB_CONFIG.SUPABASE_ANON_KEY}`
-            }
-          });
-          if (res.ok) {
-            const rows = await res.json();
-            const pubs = rows.filter(r => r.section === "home").map(r => ({
-              id: r.id,
-              category: r.category || "Editorial",
-              title: r.title,
-              body: r.body || "",
-              imageUrl: r.media_url || "",
-              date: r.date_label || "Recent"
-            }));
-            const reels = rows.filter(r => r.section === "reels").map(r => ({
-              id: r.id,
-              title: r.title,
-              description: r.body || r.category || "",
-              videoUrl: r.media_url || ""
-            }));
-            const albumMap = new Map();
-            rows.filter(r => r.section === "albums").forEach(r => {
-              const name = r.category || "General Album";
-              if (!albumMap.has(name)) albumMap.set(name, { albumName: name, photos: [] });
-              albumMap.get(name).photos.push({ url: r.media_url || logoSrc, caption: r.title });
-            });
-
-            if (pubs.length) state.publications = pubs;
-            if (reels.length) state.reels = reels;
-            if (albumMap.size) state.albums = Array.from(albumMap.values());
-            writeLocalStorage();
-            statusText.textContent = "Synced with localStorage + Supabase";
-          }
-        } catch {
-          statusText.textContent = "Saved in localStorage (Supabase offline)";
+    const albumMap = new Map();
+    rows
+      .filter(function(r) { return r.section === "albums"; })
+      .forEach(function(r) {
+        const albumName = r.category || "General Album";
+        if (!albumMap.has(albumName)) {
+          albumMap.set(albumName, { albumName: albumName, photos: [] });
         }
-      } else {
-        statusText.textContent = "Saved in localStorage (Add SUPABASE_URL & SUPABASE_ANON_KEY for multi-device sync)";
-      }
-
-      renderHomeFeed();
-      renderReelsFeed();
-      renderAlbumsFeed();
-    }
-
-    async function publishAdminItem() {
-      if (!state.isAdmin) return;
-
-      const section = document.getElementById("postSection").value;
-      const category = document.getElementById("postCategory").value.trim() || "General";
-      const title = document.getElementById("postTitle").value.trim();
-      const fileInput = document.getElementById("postMediaFile");
-      const file = fileInput.files?.[0];
-      const body = document.getElementById("postBody").value.trim();
-
-      if (!title) {
-        alert("Please enter a headline or caption.");
-        return;
-      }
-
-      if ((section === "reels" || section === "albums") && !file) {
-        alert(`Please select a ${section === "reels" ? "video" : "photo"} file.`);
-        return;
-      }
-
-      let mediaData = "";
-      if (file) {
-        mediaData = await fileToDataURL(file);
-      }
-
-      const dateLabel = new Date().toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric"
-      });
-
-      if (section === "home") {
-        state.publications.unshift({
-          id: Date.now(),
-          category,
-          title,
-          body: body || "Official Siklab publication entry.",
-          imageUrl: mediaData,
-          date: dateLabel
+        albumMap.get(albumName).photos.push({
+          url: r.media_url || logoSrc,
+          caption: r.title
         });
-      } else if (section === "reels") {
-        state.reels.unshift({
-          id: Date.now(),
-          title,
-          description: body || category,
-          videoUrl: mediaData
-        });
-      } else if (section === "albums") {
-        let album = state.albums.find(a => a.albumName.toLowerCase() === category.toLowerCase());
-        if (!album) {
-          album = { albumName: category, photos: [] };
-          state.albums.unshift(album);
-        }
-        album.photos.unshift({ url: mediaData, caption: title });
-      }
-
-      writeLocalStorage();
-      await pushToSupabase({
-        section,
-        category,
-        title,
-        body: body || category,
-        media_url: mediaData,
-        date_label: dateLabel
       });
 
-      if (state.isFollowing && "Notification" in window && Notification.permission === "granted") {
-        new Notification("New Siklab Update", { body: title });
-      }
+    state.albums = Array.from(albumMap.values());
+    writeLocalStorage();
+  }
 
-      document.getElementById("postTitle").value = "";
-      document.getElementById("postBody").value = "";
-      fileInput.value = "";
-      document.getElementById("uploadPreviewBox").style.display = "none";
+  async function pushToSupabase(record) {
+    if (!hasSupabaseConfig()) return false;
+    const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
+    const url = baseUrl + "/rest/v1/" + SIKLAB_CONFIG.SUPABASE_TABLE;
 
-      renderHomeFeed();
-      renderReelsFeed();
-      renderAlbumsFeed();
-      alert("Saved to localStorage!");
-    }
-
-    function renderHomeFeed() {
-      const container = document.getElementById("homeFeed");
-      container.innerHTML = state.publications.map(pub => `
-        <article class="pub-card">
-          <div class="pub-meta">
-            <div class="pub-author">
-              <img src="${logoSrc}" alt="Siklab">
-              <span>Siklab • Lapuz NHS</span>
-              <span class="verified-badge" style="width:18px;height:18px;font-size:0.65rem;"><i class="fa-solid fa-check"></i></span>
-            </div>
-            <span class="pub-tag">${escapeHTML(pub.category)}</span>
-          </div>
-          <h3 class="pub-title">${escapeHTML(pub.title)}</h3>
-          ${pub.imageUrl ? `<img class="pub-attachment-img" src="${escapeHTML(pub.imageUrl)}" alt="${escapeHTML(pub.title)}">` : ""}
-          <p class="pub-body">${escapeHTML(pub.body)}</p>
-          <div class="pub-footer-note">
-            <span><i class="fa-regular fa-calendar"></i> ${escapeHTML(pub.date)}</span>
-            <span>Comments &amp; reactions disabled for public readers</span>
-          </div>
-        </article>
-      `).join("");
-    }
-
-    function renderReelsFeed() {
-      const container = document.getElementById("reelsFeed");
-      container.innerHTML = state.reels.map(reel => `
-        <article class="reel-card">
-          ${
-            reel.videoUrl
-              ? `<video controls preload="metadata" src="${escapeHTML(reel.videoUrl)}"></video>`
-              : `<div style="padding:48px 20px;text-align:center;background:#1d060a;color:#f3d59b;font-size:0.9rem;">
-                   <i class="fa-solid fa-film" style="font-size:1.6rem;display:block;margin-bottom:8px;"></i>
-                   Admin Video Reel • Select a video file in Admin Portal to play
-                 </div>`
-          }
-          <div class="reel-info">
-            <h4>${escapeHTML(reel.title)}</h4>
-            <p>${escapeHTML(reel.description)}</p>
-          </div>
-        </article>
-      `).join("");
-    }
-
-    function renderAlbumsFeed() {
-      const container = document.getElementById("albumsFeed");
-      container.innerHTML = state.albums.map(album => `
-        <section class="album-group">
-          <div class="album-group-header">
-            <h3><i class="fa-solid fa-folder-open"></i> ${escapeHTML(album.albumName)}</h3>
-            <span class="pub-tag">${album.photos.length} ${album.photos.length === 1 ? "Photo" : "Photos"}</span>
-          </div>
-          <div class="album-photos">
-            ${album.photos.map(photo => `
-              <figure class="photo-tile">
-                <img src="${escapeHTML(photo.url)}" alt="${escapeHTML(photo.caption)}">
-                <figcaption class="photo-caption">${escapeHTML(photo.caption)}</figcaption>
-              </figure>
-            `).join("")}
-          </div>
-        </section>
-      `).join("");
-    }
-
-    document.getElementById("adminPassInput").addEventListener("keypress", e => {
-      if (e.key === "Enter") verifyAdminPasskey();
+    const res = await fetch(url, {
+      method: "POST",
+      headers: getSupabaseHeaders({
+        "Content-Type": "application/json",
+        "Prefer": "return=representation"
+      }),
+      body: JSON.stringify(record)
     });
 
-    renderFollowState();
-    syncAll();
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error("Supabase insert failed (" + res.status + "): " + errText);
+    }
+
+    return true;
+  }
+
+  async function syncAll(manual) {
+    const statusText = document.getElementById("syncStatusText");
+    if (manual) {
+      statusText.textContent = "Syncing publications...";
+    }
+
+    if (hasSupabaseConfig()) {
+      try {
+        const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
+        const url = baseUrl + "/rest/v1/" + SIKLAB_CONFIG.SUPABASE_TABLE + "?select=*&order=id.desc";
+        const res = await fetch(url, {
+          headers: getSupabaseHeaders()
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error("HTTP " + res.status + ": " + errText);
+        }
+
+        const rows = await res.json();
+        const newestId = rows.length > 0 ? Number(rows[0].id || 0) : 0;
+
+        if (state.lastLatestId && newestId > state.lastLatestId && state.isFollowing && "Notification" in window && Notification.permission === "granted") {
+          new Notification("New Siklab Publication", {
+            body: rows[0].title || "A new publication was posted."
+          });
+        }
+
+        state.lastLatestId = newestId;
+
+        if (rows.length > 0) {
+          applyRowsToState(rows);
+        }
+
+        const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        statusText.textContent = "Multi-User Feed Active (" + rows.length + " posts) • Synced at " + nowLabel;
+      } catch (err) {
+        statusText.textContent = "Saved in localStorage (" + err.message + ")";
+      }
+    } else {
+      statusText.textContent = "Saved in localStorage (Add SUPABASE_URL & SUPABASE_ANON_KEY for multi-user visitors)";
+    }
+
+    renderHomeFeed();
+    renderReelsFeed();
+    renderAlbumsFeed();
+  }
+
+  async function publishAdminItem() {
+    if (!state.isAdmin) return;
+
+    const section = document.getElementById("postSection").value;
+    const category = document.getElementById("postCategory").value.trim() || "General";
+    const title = document.getElementById("postTitle").value.trim();
+    const fileInput = document.getElementById("postMediaFile");
+    const file = fileInput.files && fileInput.files[0];
+    const body = document.getElementById("postBody").value.trim();
+
+    if (!title) {
+      alert("Please enter a headline or caption.");
+      return;
+    }
+
+    if ((section === "reels" || section === "albums") && !file) {
+      alert("Please select a " + (section === "reels" ? "video" : "photo") + " file.");
+      return;
+    }
+
+    if (file && file.size > 1500000) {
+      alert("Please choose a file under 1.5 MB so it saves cleanly.");
+      return;
+    }
+
+    let mediaData = "";
+    if (file) {
+      mediaData = await fileToDataURL(file);
+    }
+
+    const dateLabel = new Date().toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+
+    const recordId = Date.now();
+
+    if (section === "home") {
+      state.publications.unshift({
+        id: recordId,
+        category: category,
+        title: title,
+        body: body || "Official Siklab publication entry.",
+        imageUrl: mediaData,
+        date: dateLabel
+      });
+    } else if (section === "reels") {
+      state.reels.unshift({
+        id: recordId,
+        title: title,
+        description: body || category,
+        videoUrl: mediaData
+      });
+    } else if (section === "albums") {
+      let album = state.albums.find(function(a) {
+        return a.albumName.toLowerCase() === category.toLowerCase();
+      });
+      if (!album) {
+        album = { albumName: category, photos: [] };
+        state.albums.unshift(album);
+      }
+      album.photos.unshift({ url: mediaData, caption: title });
+    }
+
+    writeLocalStorage();
+
+    if (hasSupabaseConfig()) {
+      try {
+        await pushToSupabase({
+          id: recordId,
+          section: section,
+          category: category,
+          title: title,
+          body: body || category,
+          media_url: mediaData,
+          date_label: dateLabel
+        });
+        await syncAll(true);
+      } catch (err) {
+        alert("Saved locally in localStorage, but Supabase sync failed:\n" + err.message);
+      }
+    } else {
+      renderHomeFeed();
+      renderReelsFeed();
+      renderAlbumsFeed();
+    }
+
+    if (state.isFollowing && "Notification" in window && Notification.permission === "granted") {
+      new Notification("New Siklab Update", { body: title });
+    }
+
+    document.getElementById("postTitle").value = "";
+    document.getElementById("postBody").value = "";
+    fileInput.value = "";
+    document.getElementById("uploadPreviewBox").style.display = "none";
+
+    alert("Published successfully!");
+  }
+
+  function renderHomeFeed() {
+    const container = document.getElementById("homeFeed");
+    container.innerHTML = state.publications.map(function(pub) {
+      return (
+        '<article class="pub-card">' +
+          '<div class="pub-meta">' +
+            '<div class="pub-author">' +
+              '<img src="' + escapeHTML(logoSrc) + '" alt="Siklab">' +
+              '<span>Siklab • Lapuz NHS</span>' +
+              '<span class="verified-badge" style="width:18px;height:18px;font-size:0.65rem;"><i class="fa-solid fa-check"></i></span>' +
+            '</div>' +
+            '<span class="pub-tag">' + escapeHTML(pub.category) + '</span>' +
+          '</div>' +
+          '<h3 class="pub-title">' + escapeHTML(pub.title) + '</h3>' +
+          (pub.imageUrl ? '<img class="pub-attachment-img" src="' + escapeHTML(pub.imageUrl) + '" alt="' + escapeHTML(pub.title) + '">' : '') +
+          '<p class="pub-body">' + escapeHTML(pub.body) + '</p>' +
+          '<div class="pub-footer-note">' +
+            '<span><i class="fa-regular fa-calendar"></i> ' + escapeHTML(pub.date) + '</span>' +
+            '<span>Comments &amp; reactions disabled for public readers</span>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+  }
+
+  function renderReelsFeed() {
+    const container = document.getElementById("reelsFeed");
+    container.innerHTML = state.reels.map(function(reel) {
+      const videoBlock = reel.videoUrl
+        ? '<video controls preload="metadata" src="' + escapeHTML(reel.videoUrl) + '"></video>'
+        : '<div style="padding:48px 20px;text-align:center;background:#1d060a;color:#f3d59b;font-size:0.9rem;">' +
+            '<i class="fa-solid fa-film" style="font-size:1.6rem;display:block;margin-bottom:8px;"></i>' +
+            'Admin Video Reel • Select a video file in Admin Portal to play' +
+          '</div>';
+
+      return (
+        '<article class="reel-card">' +
+          videoBlock +
+          '<div class="reel-info">' +
+            '<h4>' + escapeHTML(reel.title) + '</h4>' +
+            '<p>' + escapeHTML(reel.description) + '</p>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+  }
+
+  function renderAlbumsFeed() {
+    const container = document.getElementById("albumsFeed");
+    container.innerHTML = state.albums.map(function(album) {
+      const countLabel = album.photos.length + (album.photos.length === 1 ? " Photo" : " Photos");
+      const photosHtml = album.photos.map(function(photo) {
+        return (
+          '<figure class="photo-tile">' +
+            '<img src="' + escapeHTML(photo.url) + '" alt="' + escapeHTML(photo.caption) + '">' +
+            '<figcaption class="photo-caption">' + escapeHTML(photo.caption) + '</figcaption>' +
+          '</figure>'
+        );
+      }).join("");
+
+      return (
+        '<section class="album-group">' +
+          '<div class="album-group-header">' +
+            '<h3><i class="fa-solid fa-folder-open"></i> ' + escapeHTML(album.albumName) + '</h3>' +
+            '<span class="pub-tag">' + escapeHTML(countLabel) + '</span>' +
+          '</div>' +
+          '<div class="album-photos">' + photosHtml + '</div>' +
+        '</section>'
+      );
+    }).join("");
+  }
+
+  document.getElementById("adminPassInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+      verifyAdminPasskey();
+    }
+  });
+
+  renderFollowState();
+  syncAll(false);
+  setInterval(function() {
+    syncAll(false);
+  }, SIKLAB_CONFIG.POLL_INTERVAL_MS);
   </script>
 </body>
 </html>
-        
