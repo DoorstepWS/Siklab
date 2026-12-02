@@ -751,14 +751,15 @@
   <footer>
     &copy; 2026 • Siklab Official Publication • Lapuz National High School
   </footer>
-  
+
   <script>
   const SIKLAB_CONFIG = Object.freeze({
     ADMIN_PASS: "304554/siklab",
     STORAGE_KEY: "siklab_lapuz_nhs_v1",
     SUPABASE_URL: "https://nqbpocylblgvpjhgadnt.supabase.co",
     SUPABASE_ANON_KEY: "sb_publishable_NVCw8kvuXlD_5IGF9_cyxw_1TizzYQN",
-    SUPABASE_TABLE: "siklab_posts",
+    SUPABASE_SCHEMA: "public",
+    SUPABASE_TABLE: "siklab_feed_posts",
     POLL_INTERVAL_MS: 15000
   });
 
@@ -1030,12 +1031,22 @@
     );
   }
 
-  function getSupabaseHeaders(extraHeaders) {
+  function getSupabaseHeaders(extraHeaders, includeContentProfile) {
     const key = SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim();
-    return Object.assign({
+    const schema = (SIKLAB_CONFIG.SUPABASE_SCHEMA || "public").trim();
+    const headers = Object.assign({
       "apikey": key,
       "Authorization": "Bearer " + key
     }, extraHeaders || {});
+
+    if (schema && schema !== "public") {
+      headers["Accept-Profile"] = schema;
+      if (includeContentProfile) {
+        headers["Content-Profile"] = schema;
+      }
+    }
+
+    return headers;
   }
 
   function applyRowsToState(rows) {
@@ -1084,14 +1095,15 @@
   async function pushToSupabase(record) {
     if (!hasSupabaseConfig()) return false;
     const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
-    const url = baseUrl + "/rest/v1/" + SIKLAB_CONFIG.SUPABASE_TABLE;
+    const encodedTable = encodeURIComponent(SIKLAB_CONFIG.SUPABASE_TABLE.trim());
+    const url = baseUrl + "/rest/v1/" + encodedTable;
 
     const res = await fetch(url, {
       method: "POST",
       headers: getSupabaseHeaders({
         "Content-Type": "application/json",
         "Prefer": "return=representation"
-      }),
+      }, true),
       body: JSON.stringify(record)
     });
 
@@ -1112,9 +1124,10 @@
     if (hasSupabaseConfig()) {
       try {
         const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
-        const url = baseUrl + "/rest/v1/" + SIKLAB_CONFIG.SUPABASE_TABLE + "?select=*&order=id.desc";
+        const encodedTable = encodeURIComponent(SIKLAB_CONFIG.SUPABASE_TABLE.trim());
+        const url = baseUrl + "/rest/v1/" + encodedTable + "?select=*&order=id.desc";
         const res = await fetch(url, {
-          headers: getSupabaseHeaders()
+          headers: getSupabaseHeaders({}, false)
         });
 
         if (!res.ok) {
@@ -1334,6 +1347,6 @@
   setInterval(function() {
     syncAll(false);
   }, SIKLAB_CONFIG.POLL_INTERVAL_MS);
-  </script>
+      </script>
 </body>
 </html>
