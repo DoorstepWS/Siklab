@@ -903,6 +903,27 @@
           ]
         };
 
+            async function triggerSafeNotification(title, bodyText) {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const options = {
+        body: bodyText,
+        icon: logoSrc,
+        badge: logoSrc
+      };
+      try {
+        if ("serviceWorker" in navigator && typeof navigator.serviceWorker.getRegistration === "function") {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && typeof reg.showNotification === "function") {
+            await reg.showNotification(title, options);
+            return;
+          }
+        }
+        new Notification(title, options);
+      } catch (e) {
+        // Safely ignore on mobile browsers that restrict direct Notification construction
+      }
+            }
+    
         const manifestBlob = new Blob([JSON.stringify(manifestData)], {
           type: "application/manifest+json"
         });
