@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6d0d1c" />
+  <title>Siklab • Official Publication • Lapuz National High School</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    :root {
+      --maroon: #6d0d1c;
+      --maroon-dark: #3b050e;
+      --navy: #0e1f3d;
+      --gold: #e6b85c;
+      --gold-light: #f7e3b3;
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --text: #1c1917;
+      --muted: #6b625b;
+      --border: #e5ddd2;
+      --danger: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    .cover-header {
+      background: linear-gradient(135deg, var(--maroon-dark), var(--maroon), var(--navy));
+      color: #ffffff;
+      padding: 28px 20px 24px;
+      border-bottom: 3px solid var(--gold);
+    }
+
+    .cover-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .cover-logo {
+      width: 84px;
+      height: 84px;
+      border-radius: 18px;
+      object-fit: cover;
+      background: #ffffff;
+      border: 2px solid var(--gold);
+      flex-shrink: 0;
+    }
+
+    .cover-meta {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .school-eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .pub-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .pub-brand-row h1 {
+      font-size: 1.7rem;
+      letter-spacing: 0.04em;
+    }
+
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.75rem;
+    }
+
+    .cover-sub {
+      font-size: 0.9rem;
+      color: #f3e8d2;
+    }
+
+    .cover-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-follow {
+      background: var(--gold);
+      color: #1f1404;
+    }
+
+    .btn-follow.following {
+      background: #ffffff;
+      color: var(--maroon);
+    }
+
+    .btn-admin {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-primary {
+      background: var(--maroon);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #ebe4da;
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .notif-banner {
+      display: none;
+      max-width: 820px;
+      margin: 14px auto 0;
+      padding: 11px 16px;
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: 12px;
+      border-left: 4px solid var(--gold);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.88rem;
+    }
+
+    .notif-banner.show {
+      display: flex;
+    }
+
+    .notif-close {
+      background: transparent;
+      border: none;
+      color: var(--gold-light);
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .tab-bar {
+      max-width: 820px;
+      margin: 16px auto 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab-btn.active {
+      background: var(--maroon);
+      color: #ffffff;
+    }
+
+    .main-container {
+      max-width: 820px;
+      margin: 16px auto 0;
+      padding: 0 12px;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .status-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #16a34a;
+      flex-shrink: 0;
+    }
+
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .section-header-row h2 {
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+    }
+
+    .readonly-pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--maroon);
+      background: #fdf2f4;
+      border: 1px solid #f3c8d0;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .pub-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .pub-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .pub-author {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .pub-author img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .pub-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .pub-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: #eef2f8;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .three-dot-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .three-dot-btn:hover {
+      background: #f2ece4;
+      color: var(--text);
+    }
+
+    .three-dot-menu {
+      display: none;
+      position: absolute;
+      top: 36px;
+      right: 0;
+      min-width: 132px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14);
+      z-index: 30;
+      overflow: hidden;
+    }
+
+    .three-dot-menu.open {
+      display: block;
+    }
+
+    .three-dot-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .three-dot-item:hover {
+      background: #f7f3ed;
+    }
+
+    .three-dot-item.delete-item {
+      color: var(--danger);
+    }
+
+    .pub-title {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .pub-attachment-img {
+      width: 100%;
+      max-height: 380px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .pub-body {
+      color: #332e2a;
+      font-size: 0.94rem;
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+
+    .pub-footer-note {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .reel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .reel-card video {
+      width: 100%;
+      max-height: 440px;
+      background: #000000;
+      display: block;
+    }
+
+    .reel-info {
+      padding: 14px 16px;
+    }
+
+    .reel-info h4 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .reel-info p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .album-group {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .album-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .album-group-header h3 {
+      font-size: 1rem;
+      color: var(--navy);
+    }
+
+    .album-photos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .photo-tile {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #faf8f5;
+    }
+
+    .photo-tile img {
+      width: 100%;
+      height: 135px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-caption {
+      padding: 8px;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .admin-studio {
+      display: none;
+      max-width: 820px;
+      margin: 18px auto 0;
+      padding: 0 12px;
+    }
+
+    .admin-studio.unlocked {
+      display: block;
+    }
+
+    .studio-card {
+      background: var(--card);
+      border: 2px solid var(--maroon);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .studio-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--navy);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cfc5b8;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    .upload-preview-box {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px dashed var(--maroon);
+      background: #fdf9f4;
+    }
+
+    .upload-preview-box img,
+    .upload-preview-box video {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-card h3 {
+      margin-bottom: 8px;
+      color: var(--navy);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .error-msg {
+      display: none;
+      color: var(--danger);
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="cover-header">
+    <div class="cover-inner">
+      <img
+        id="siklabCoverLogo"
+        class="cover-logo"
+        src="data:image/png;base64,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"
+        alt="Siklab Logo"
+      />
+      <div class="cover-meta">
+        <div class="school-eyebrow">Lapuz National High School • Official Student Publication</div>
+        <div class="pub-brand-row">
+          <h1>SIKLAB</h1>
+          <span class="verified-badge" title="Verified Publication"><i class="fa-solid fa-check"></i></span>
+        </div>
+        <p class="cover-sub">Official Publication • Brgy. Lapuz, Norala</p>
+        <div class="cover-actions">
+          <button id="followBtn" class="btn btn-follow" type="button" onclick="toggleFollow()">
+            <i id="followIcon" class="fa-regular fa-bell"></i>
+            <span id="followLabel">Follow</span>
+          </button>
+          <button class="btn btn-admin" type="button" onclick="openAdminModal()">
+            <i class="fa-solid fa-lock"></i>
+            <span>Admin Portal</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="notifBanner" class="notif-banner">
+    <span id="notifBannerText">Notifications updated.</span>
+    <button class="notif-close" type="button" onclick="hideNotifBanner()" aria-label="Dismiss">&times;</button>
+  </div>
+
+  <nav class="tab-bar" aria-label="Publication sections">
+    <button class="tab-btn active" type="button" onclick="switchTab('home', this)">
+      <i class="fa-solid fa-house"></i>
+      <span>Home</span>
+    </button>
+    <button class="tab-btn" type="button" onclick="switchTab('reels', this)">
+      <i class="fa-solid fa-film"></i>
+      <span>Reels</span>
+    </button>
+    <button class="tab-btn" type="button" onclick="switchTab('albums', this)">
+      <i class="fa-solid fa-images"></i>
+      <span>Albums</span>
+    </button>
+  </nav>
+
+  <section id="adminStudio" class="admin-studio">
+    <div class="studio-card">
+      <div class="studio-top">
+        <h3><i class="fa-solid fa-pen-to-square"></i> Siklab Editorial Publisher</h3>
+        <button class="btn btn-secondary" type="button" onclick="logoutAdmin()">Lock</button>
+      </div>
+      <div class="form-group">
+        <label for="postSection">Target Section</label>
+        <select id="postSection" class="form-control" onchange="toggleStudioFields()">
+          <option value="home">Home (Publication Post)</option>
+          <option value="reels">Reels (Video)</option>
+          <option value="albums">Albums (Photo)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="postCategory">Category</label>
+        <input id="postCategory" class="form-control" type="text" placeholder="e.g., Editorial, News, Feature" />
+      </div>
+      <div class="form-group">
+        <label for="postTitle">Headline / Caption</label>
+        <input id="postTitle" class="form-control" type="text" placeholder="Enter title or caption" />
+      </div>
+      <div class="form-group">
+        <label id="fileInputLabel" for="postMediaFile">Select Publication Cover Photo (Optional)</label>
+        <input id="postMediaFile" class="form-control" type="file" onchange="previewSelectedFile(event)" />
+      </div>
+      <div id="uploadPreviewBox" class="upload-preview-box">
+        <div id="previewFileName"></div>
+        <div id="previewMediaContainer"></div>
+      </div>
+      <div id="fieldBody" class="form-group">
+        <label for="postBody">Article / Description</label>
+        <textarea id="postBody" class="form-control" rows="4" placeholder="Write publication content..."></textarea>
+      </div>
+      <button class="btn btn-primary" type="button" onclick="publishAdminItem()">
+        <i class="fa-solid fa-paper-plane"></i>
+        <span>Publish Post</span>
+      </button>
+    </div>
+  </section>
+
+  <main class="main-container">
+    <div class="status-card">
+      <div class="status-left">
+        <span class="status-dot"></span>
+        <span id="syncStatusText">Initializing feed...</span>
+      </div>
+      <button class="btn btn-secondary" type="button" onclick="syncAll(true)">
+        <i class="fa-solid fa-rotate"></i>
+        <span>Sync Feed</span>
+      </button>
+    </div>
+
+    <section id="home" class="page active">
+      <div class="section-header-row">
+        <h2>OFFICIAL PUBLICATIONS</h2>
+        <span class="readonly-pill"><i class="fa-regular fa-eye"></i> Read-Only View</span>
+      </div>
+      <div id="homeFeed"></div>
+    </section>
+
+    <section id="reels" class="page">
+      <div class="section-header-row">
+        <h2>CAMPUS REELS</h2>
+        <span class="readonly-pill"><i class="fa-solid fa-film"></i> Video Feed</span>
+      </div>
+      <div id="reelsFeed"></div>
+    </section>
+
+    <section id="albums" class="page">
+      <div class="section-header-row">
+        <h2>PHOTO ALBUMS</h2>
+        <span class="readonly-pill"><i class="fa-solid fa-images"></i> Galleries</span>
+      </div>
+      <div id="albumsFeed"></div>
+    </section>
+  </main>
+
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Admin Portal Access</h3>
+      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">Enter the editorial passkey to publish or manage posts.</p>
+      <div class="form-group">
+        <label for="adminPassInput">Passkey</label>
+        <input id="adminPassInput" class="form-control" type="password" placeholder="Enter passkey" />
+        <div id="adminError" class="error-msg">Invalid passkey. Please try again.</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" onclick="closeAdminModal()">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="verifyAdminPasskey()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editPostModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Edit Publication Post</h3>
+      <div class="form-group">
+        <label for="editPostCategory">Category</label>
+        <input id="editPostCategory" class="form-control" type="text" />
+      </div>
+      <div class="form-group">
+        <label for="editPostTitle">Headline</label>
+        <input id="editPostTitle" class="form-control" type="text" />
+      </div>
+      <div class="form-group">
+        <label for="editPostBody">Article Body</label>
+        <textarea id="editPostBody" class="form-control" rows="4"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" onclick="closeEditPostModal()">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="saveEditedPublication()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SIKLAB_CONFIG = Object.freeze({
+      ADMIN_PASS: "304554/siklab",
+      STORAGE_KEY: "siklab_lapuz_nhs_v1",
+      SUPABASE_URL: "https://nqbpocylblgvpjhgadnt.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_NVCw8kvuXlD_5IGF9_cyxw_1TizzYQN",
+      SUPABASE_SCHEMA: "public",
+      SUPABASE_TABLE: "Siklab posts",
+      POLL_INTERVAL_MS: 15000,
+      APP_NAME: "Siklab • Lapuz NHS",
+      APP_SHORT_NAME: "Siklab"
+    });
+
+    const logoSrc = document.getElementById("siklabCoverLogo").src;
+
+    const DEFAULT_DATA = {
+      isFollowing: false,
+      publications: [
+        {
+          id: 1,
+          category: "Editorial",
+          title: "Igniting Inquiry and Integrity in Campus Journalism",
+          body: "Siklab serves as the official student publication of Lapuz National High School, dedicated to accurate reporting, thoughtful essays, and educational documentation for the entire academic community.",
+          imageUrl: "",
+          date: "December 2026"
+        },
+        {
+          id: 2,
+          category: "Academic Bulletin",
+          title: "Documentation Standards for Student Contributors",
+          body: "All submissions undergo editorial review to verify facts, clarity, and academic tone. Visitors can read recent publications, watch reels, and view organized school albums.",
+          imageUrl: "",
+          date: "November 2026"
+        }
+      ],
+      reels: [
+        {
+          id: 1,
+          title: "Campus Highlights & Editorial Briefing",
+          description: "Official video feature uploaded by the Siklab editorial team.",
+          videoUrl: ""
+        }
+      ],
+      albums: [
+        {
+          albumName: "School Activities & Campus Life",
+          photos: [
+            {
+              url: logoSrc,
+              caption: "Siklab Official Emblem • Lapuz NHS"
+            }
+          ]
+        }
+      ]
+    };
+
+    function cloneData(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function readLocalStorage() {
+      try {
+        const raw = localStorage.getItem(SIKLAB_CONFIG.STORAGE_KEY);
+        if (!raw) return cloneData(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+        return {
+          isFollowing: Boolean(parsed.isFollowing),
+          publications: Array.isArray(parsed.publications) ? parsed.publications : cloneData(DEFAULT_DATA.publications),
+          reels: Array.isArray(parsed.reels) ? parsed.reels : cloneData(DEFAULT_DATA.reels),
+          albums: Array.isArray(parsed.albums) ? parsed.albums : cloneData(DEFAULT_DATA.albums)
+        };
+      } catch (err) {
+        return cloneData(DEFAULT_DATA);
+      }
+    }
+
+    function writeLocalStorage() {
+      localStorage.setItem(SIKLAB_CONFIG.STORAGE_KEY, JSON.stringify({
+        isFollowing: state.isFollowing,
+        publications: state.publications,
+        reels: state.reels,
+        albums: state.albums
+      }));
+    }
+
+    let state = {
+      ...readLocalStorage(),
+      isAdmin: false,
+      lastLatestId: 0,
+      editingPostId: null
+    };
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function registerBrowserAppCapabilities() {
+      try {
+        const manifestData = {
+          name: SIKLAB_CONFIG.APP_NAME,
+          short_name: SIKLAB_CONFIG.APP_SHORT_NAME,
+          start_url: "./",
+          scope: "./",
+          display: "standalone",
+          background_color: "#f6f3ee",
+          theme_color: "#6d0d1c",
+          icons: [
+            {
+              src: logoSrc,
+              sizes: "192x192",
+              type: "image/png"
+            },
+            {
+              src: logoSrc,
+              sizes: "512x512",
+              type: "image/png"
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], {
+          type: "application/manifest+json"
+        });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+
+        let manifestLink = document.querySelector("link[rel='manifest']");
+        if (!manifestLink) {
+          manifestLink = document.createElement("link");
+          manifestLink.rel = "manifest";
+          document.head.appendChild(manifestLink);
+        }
+        manifestLink.href = manifestUrl;
+
+        let appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']");
+        if (!appleTouchIcon) {
+          appleTouchIcon = document.createElement("link");
+          appleTouchIcon.rel = "apple-touch-icon";
+          document.head.appendChild(appleTouchIcon);
+        }
+        appleTouchIcon.href = logoSrc;
+
+        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+          const swCode = [
+            "self.addEventListener('install', function(event) { self.skipWaiting(); });",
+            "self.addEventListener('activate', function(event) { event.waitUntil(self.clients.claim()); });",
+            "self.addEventListener('fetch', function(event) {});"
+          ].join("\n");
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(function() {});
+        }
+      } catch (err) {
+        // Ignore if browser blocks dynamic blob manifest/worker
+      }
+    }
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll(".page").forEach(function(page) {
+        page.classList.remove("active");
+      });
+      const targetPage = document.getElementById(tabName);
+      if (targetPage) {
+        targetPage.classList.add("active");
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(function(btn) {
+        btn.classList.remove("active");
+      });
+      if (btnEl) {
+        btnEl.classList.add("active");
+      }
+    }
+
+    function showNotifBanner(message) {
+      const banner = document.getElementById("notifBanner");
+      document.getElementById("notifBannerText").textContent = message;
+      banner.classList.add("show");
+    }
+
+    function hideNotifBanner() {
+      document.getElementById("notifBanner").classList.remove("show");
+    }
+
+    async function toggleFollow() {
+      state.isFollowing = !state.isFollowing;
+      writeLocalStorage();
+      renderFollowState();
+
+      if (state.isFollowing) {
+        if ("Notification" in window) {
+          if (Notification.permission === "granted") {
+            new Notification("Siklab • Lapuz NHS", {
+              body: "Push notifications enabled for new Siklab publications."
+            });
+            showNotifBanner("Following Siklab — Push notifications are active.");
+          } else if (Notification.permission !== "denied") {
+            const permission = await Notification.requestPermission();
+            if (permission === "granted") {
+              new Notification("Siklab • Lapuz NHS", {
+                body: "You will now receive push notifications for new releases."
+              });
+              showNotifBanner("Following Siklab — Push notifications enabled.");
+            } else {
+              showNotifBanner("Following Siklab — In-app alerts are active.");
+            }
+          } else {
+            showNotifBanner("Following Siklab — In-app alerts are active.");
+          }
+        } else {
+          showNotifBanner("Following Siklab — Publication alerts active.");
+        }
+      } else {
+        showNotifBanner("Unfollowed Siklab — Push notifications turned off.");
+      }
+    }
+
+    function renderFollowState() {
+      const btn = document.getElementById("followBtn");
+      const icon = document.getElementById("followIcon");
+      const label = document.getElementById("followLabel");
+
+      if (state.isFollowing) {
+        btn.classList.add("following");
+        icon.className = "fa-solid fa-bell";
+        label.textContent = "Following";
+      } else {
+        btn.classList.remove("following");
+        icon.className = "fa-regular fa-bell";
+        label.textContent = "Follow";
+      }
+    }
+
+    function openAdminModal() {
+      document.getElementById("adminError").style.display = "none";
+      document.getElementById("adminPassInput").value = "";
+      document.getElementById("adminModal").classList.add("open");
+      document.getElementById("adminPassInput").focus();
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+
+    function verifyAdminPasskey() {
+      const input = document.getElementById("adminPassInput").value.trim();
+      if (input === SIKLAB_CONFIG.ADMIN_PASS) {
+        state.isAdmin = true;
+        closeAdminModal();
+        document.getElementById("adminStudio").classList.add("unlocked");
+        toggleStudioFields();
+        renderHomeFeed();
+      } else {
+        document.getElementById("adminError").style.display = "block";
+      }
+    }
+
+    function logoutAdmin() {
+      state.isAdmin = false;
+      closeAllPostMenus();
+      document.getElementById("adminStudio").classList.remove("unlocked");
+      renderHomeFeed();
+    }
+
+    function toggleStudioFields() {
+      const target = document.getElementById("postSection").value;
+      const fileInput = document.getElementById("postMediaFile");
+      const fileLabel = document.getElementById("fileInputLabel");
+      const bodyField = document.getElementById("fieldBody");
+      const catLabel = document.querySelector("label[for='postCategory']");
+
+      fileInput.value = "";
+      document.getElementById("uploadPreviewBox").style.display = "none";
+      document.getElementById("previewMediaContainer").innerHTML = "";
+
+      if (target === "home") {
+        fileInput.accept = "image/*";
+        fileLabel.textContent = "Select Publication Cover Photo (Optional)";
+        bodyField.style.display = "block";
+        catLabel.textContent = "Category";
+      } else if (target === "reels") {
+        fileInput.accept = "video/*";
+        fileLabel.textContent = "Select Video File (MP4, WebM)";
+        bodyField.style.display = "block";
+        catLabel.textContent = "Topic Tag";
+      } else if (target === "albums") {
+        fileInput.accept = "image/*";
+        fileLabel.textContent = "Select Album Photo File";
+        bodyField.style.display = "none";
+        catLabel.textContent = "Album Name";
+      }
+    }
+
+    function previewSelectedFile(event) {
+      const file = event.target.files && event.target.files[0];
+      const previewBox = document.getElementById("uploadPreviewBox");
+      const container = document.getElementById("previewMediaContainer");
+      const nameLabel = document.getElementById("previewFileName");
+
+      if (!file) {
+        previewBox.style.display = "none";
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(file);
+      nameLabel.textContent = "Selected File: " + file.name + " (" + (file.size / 1024 / 1024).toFixed(2) + " MB)";
+      container.innerHTML = "";
+
+      if (file.type.startsWith("video/")) {
+        const vid = document.createElement("video");
+        vid.src = objectUrl;
+        vid.controls = true;
+        container.appendChild(vid);
+      } else if (file.type.startsWith("image/")) {
+        const img = document.createElement("img");
+        img.src = objectUrl;
+        img.alt = "Selected preview";
+        container.appendChild(img);
+      }
+
+      previewBox.style.display = "block";
+    }
+
+    function fileToDataURL(file) {
+      return new Promise(function(resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function() {
+          resolve(reader.result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function hasSupabaseConfig() {
+      return Boolean(
+        SIKLAB_CONFIG.SUPABASE_URL.trim() &&
+        SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim()
+      );
+    }
+
+    function getSupabaseHeaders(extraHeaders, includeContentProfile) {
+      const key = SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim();
+      const schema = (SIKLAB_CONFIG.SUPABASE_SCHEMA || "public").trim();
+      const headers = Object.assign({
+        "apikey": key,
+        "Authorization": "Bearer " + key
+      }, extraHeaders || {});
+
+      if (schema && schema !== "public") {
+        headers["Accept-Profile"] = schema;
+        if (includeContentProfile) {
+          headers["Content-Profile"] = schema;
+        }
+      }
+
+      return headers;
+    }
+
+    function getSupabaseTableUrl(querySuffix) {
+      const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
+      const encodedTable = encodeURIComponent(SIKLAB_CONFIG.SUPABASE_TABLE.trim());
+      return baseUrl + "/rest/v1/" + encodedTable + (querySuffix || "");
+    }
+
+    function applyRowsToState(rows) {
+      state.publications = rows
+        .filter(function(r) { return r.section === "home"; })
+        .map(function(r) {
+          return {
+            id: r.id,
+            category: r.category || "Editorial",
+            title: r.title,
+            body: r.body || "",
+            imageUrl: r.media_url || "",
+            date: r.date_label || "Recent"
+          };
+        });
+
+      state.reels = rows
+        .filter(function(r) { return r.section === "reels"; })
+        .map(function(r) {
+          return {
+            id: r.id,
+            title: r.title,
+            description: r.body || r.category || "",
+            videoUrl: r.media_url || ""
+          };
+        });
+
+      const albumMap = new Map();
+      rows
+        .filter(function(r) { return r.section === "albums"; })
+        .forEach(function(r) {
+          const albumName = r.category || "General Album";
+          if (!albumMap.has(albumName)) {
+            albumMap.set(albumName, { albumName: albumName, photos: [] });
+          }
+          albumMap.get(albumName).photos.push({
+            url: r.media_url || logoSrc,
+            caption: r.title
+          });
+        });
+
+      state.albums = Array.from(albumMap.values());
+      writeLocalStorage();
+    }
+
+    async function pushToSupabase(record) {
+      if (!hasSupabaseConfig()) return false;
+      const url = getSupabaseTableUrl("");
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: getSupabaseHeaders({
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        }, true),
+        body: JSON.stringify(record)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error("Supabase insert failed (" + res.status + "): " + errText);
+      }
+
+      return true;
+    }
+
+    async function patchSupabaseById(postId, updates) {
+      if (!hasSupabaseConfig()) return false;
+      const url = getSupabaseTableUrl("?id=eq." + encodeURIComponent(String(postId)));
+
+      const res = await fetch(url, {
+        method: "PATCH",
+        headers: getSupabaseHeaders({
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        }, true),
+        body: JSON.stringify(updates)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error("Supabase update failed (" + res.status + "): " + errText);
+      }
+
+      return true;
+    }
+
+    async function deleteSupabaseById(postId) {
+      if (!hasSupabaseConfig()) return false;
+      const url = getSupabaseTableUrl("?id=eq." + encodeURIComponent(String(postId)));
+
+      const res = await fetch(url, {
+        method: "DELETE",
+        headers: getSupabaseHeaders({
+          "Prefer": "return=representation"
+        }, true)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error("Supabase delete failed (" + res.status + "): " + errText);
+      }
+
+      const deletedRows = await res.json();
+      if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+        throw new Error("Supabase did not delete any row. Check DELETE grant and RLS policy on \"Siklab posts\".");
+      }
+
+      return true;
+    }
+
+    async function syncAll(manual) {
+      const statusText = document.getElementById("syncStatusText");
+      if (manual) {
+        statusText.textContent = "Syncing publications...";
+      }
+
+      if (hasSupabaseConfig()) {
+        try {
+          const url = getSupabaseTableUrl("?select=*&order=id.desc");
+          const res = await fetch(url, {
+            headers: getSupabaseHeaders({}, false)
+          });
+
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error("HTTP " + res.status + ": " + errText);
+          }
+
+          const rows = await res.json();
+          const newestId = rows.length > 0 ? Number(rows[0].id || 0) : 0;
+
+          if (state.lastLatestId && newestId > state.lastLatestId && state.isFollowing && "Notification" in window && Notification.permission === "granted") {
+            new Notification("New Siklab Publication", {
+              body: rows[0].title || "A new publication was posted."
+            });
+          }
+
+          state.lastLatestId = newestId;
+          applyRowsToState(rows);
+
+          const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          statusText.textContent = "Multi-User Feed Active (" + rows.length + " posts) • Synced at " + nowLabel;
+        } catch (err) {
+          statusText.textContent = "Saved in localStorage (" + err.message + ")";
+        }
+      } else {
+        statusText.textContent = "Saved in localStorage (Add SUPABASE_URL & SUPABASE_ANON_KEY for multi-user visitors)";
+      }
+
+      renderHomeFeed();
+      renderReelsFeed();
+      renderAlbumsFeed();
+    }
+
+    async function publishAdminItem() {
+      if (!state.isAdmin) return;
+
+      const section = document.getElementById("postSection").value;
+      const category = document.getElementById("postCategory").value.trim() || "General";
+      const title = document.getElementById("postTitle").value.trim();
+      const fileInput = document.getElementById("postMediaFile");
+      const file = fileInput.files && fileInput.files[0];
+      const body = document.getElementById("postBody").value.trim();
+
+      if (!title) {
+        alert("Please enter a headline or caption.");
+        return;
+      }
+
+      if ((section === "reels" || section === "albums") && !file) {
+        alert("Please select a " + (section === "reels" ? "video" : "photo") + " file.");
+        return;
+      }
+
+      if (file && file.size > 1500000) {
+        alert("Please choose a file under 1.5 MB so it saves cleanly.");
+        return;
+      }
+
+      let mediaData = "";
+      if (file) {
+        mediaData = await fileToDataURL(file);
+      }
+
+      const dateLabel = new Date().toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+      });
+
+      const recordId = Date.now();
+
+      if (section === "home") {
+        state.publications.unshift({
+          id: recordId,
+          category: category,
+          title: title,
+          body: body || "Official Siklab publication entry.",
+          imageUrl: mediaData,
+          date: dateLabel
+        });
+      } else if (section === "reels") {
+        state.reels.unshift({
+          id: recordId,
+          title: title,
+          description: body || category,
+          videoUrl: mediaData
+        });
+      } else if (section === "albums") {
+        let album = state.albums.find(function(a) {
+          return a.albumName.toLowerCase() === category.toLowerCase();
+        });
+        if (!album) {
+          album = { albumName: category, photos: [] };
+          state.albums.unshift(album);
+        }
+        album.photos.unshift({ url: mediaData, caption: title });
+      }
+
+      writeLocalStorage();
+
+      if (hasSupabaseConfig()) {
+        try {
+          await pushToSupabase({
+            id: recordId,
+            section: section,
+            category: category,
+            title: title,
+            body: body || category,
+            media_url: mediaData,
+            date_label: dateLabel
+          });
+          await syncAll(true);
+        } catch (err) {
+          alert("Saved locally in localStorage, but Supabase sync failed:\n" + err.message);
+        }
+      } else {
+        renderHomeFeed();
+        renderReelsFeed();
+        renderAlbumsFeed();
+      }
+
+      if (state.isFollowing && "Notification" in window && Notification.permission === "granted") {
+        new Notification("New Siklab Update", { body: title });
+      }
+
+      document.getElementById("postTitle").value = "";
+      document.getElementById("postBody").value = "";
+      fileInput.value = "";
+      document.getElementById("uploadPreviewBox").style.display = "none";
+
+      alert("Published successfully!");
+    }
+
+    function togglePostMenu(postId, event) {
+      if (!state.isAdmin) return;
+      if (event) {
+        event.stopPropagation();
+      }
+      const targetMenu = document.getElementById("postMenu-" + postId);
+      const isAlreadyOpen = targetMenu && targetMenu.classList.contains("open");
+
+      closeAllPostMenus();
+
+      if (targetMenu && !isAlreadyOpen) {
+        targetMenu.classList.add("open");
+      }
+    }
+
+    function closeAllPostMenus() {
+      document.querySelectorAll(".three-dot-menu").forEach(function(menu) {
+        menu.classList.remove("open");
+      });
+    }
+
+    function openEditPublicationModal(postId, event) {
+      if (!state.isAdmin) return;
+      if (event) {
+        event.stopPropagation();
+      }
+      closeAllPostMenus();
+
+      const pub = state.publications.find(function(item) {
+        return String(item.id) === String(postId);
+      });
+      if (!pub) return;
+
+      state.editingPostId = pub.id;
+      document.getElementById("editPostCategory").value = pub.category || "";
+      document.getElementById("editPostTitle").value = pub.title || "";
+      document.getElementById("editPostBody").value = pub.body || "";
+      document.getElementById("editPostModal").classList.add("open");
+    }
+
+    function closeEditPostModal() {
+      state.editingPostId = null;
+      document.getElementById("editPostModal").classList.remove("open");
+    }
+
+    async function saveEditedPublication() {
+      if (!state.isAdmin || state.editingPostId === null) return;
+
+      const postId = state.editingPostId;
+      const updatedCategory = document.getElementById("editPostCategory").value.trim() || "Editorial";
+      const updatedTitle = document.getElementById("editPostTitle").value.trim();
+      const updatedBody = document.getElementById("editPostBody").value.trim();
+
+      if (!updatedTitle) {
+        alert("Please enter a headline.");
+        return;
+      }
+
+      state.publications = state.publications.map(function(pub) {
+        if (String(pub.id) === String(postId)) {
+          return {
+            ...pub,
+            category: updatedCategory,
+            title: updatedTitle,
+            body: updatedBody
+          };
+        }
+        return pub;
+      });
+
+      writeLocalStorage();
+      renderHomeFeed();
+      closeEditPostModal();
+
+      if (hasSupabaseConfig()) {
+        try {
+          await patchSupabaseById(postId, {
+            category: updatedCategory,
+            title: updatedTitle,
+            body: updatedBody
+          });
+          await syncAll(true);
+        } catch (err) {
+          alert("Updated locally, but Supabase update failed:\n" + err.message);
+        }
+      }
+    }
+
+    async function deletePublicationPost(postId, event) {
+      if (!state.isAdmin) return;
+      if (event) {
+        event.stopPropagation();
+      }
+      closeAllPostMenus();
+
+      const confirmed = confirm("Delete this publication post?");
+      if (!confirmed) return;
+
+      state.publications = state.publications.filter(function(pub) {
+        return String(pub.id) !== String(postId);
+      });
+
+      writeLocalStorage();
+      renderHomeFeed();
+
+      if (hasSupabaseConfig()) {
+        try {
+          await deleteSupabaseById(postId);
+          await syncAll(true);
+        } catch (err) {
+          alert("Removed locally, but Supabase delete failed:\n" + err.message);
+        }
+      }
+    }
+
+    function renderHomeFeed() {
+      const container = document.getElementById("homeFeed");
+      container.innerHTML = state.publications.map(function(pub) {
+        const adminControlsHtml = state.isAdmin
+          ? (
+              '<button class="three-dot-btn" type="button" aria-label="Post options" onclick="togglePostMenu(\'' + escapeHTML(pub.id) + '\', event)">' +
+                '<i class="fa-solid fa-ellipsis-vertical"></i>' +
+              '</button>' +
+              '<div id="postMenu-' + escapeHTML(pub.id) + '" class="three-dot-menu" role="menu">' +
+                '<button class="three-dot-item" type="button" onclick="openEditPublicationModal(\'' + escapeHTML(pub.id) + '\', event)">' +
+                  '<i class="fa-solid fa-pen"></i>' +
+                  '<span>Edit</span>' +
+                '</button>' +
+                '<button class="three-dot-item delete-item" type="button" onclick="deletePublicationPost(\'' + escapeHTML(pub.id) + '\', event)">' +
+                  '<i class="fa-solid fa-trash"></i>' +
+                  '<span>Delete</span>' +
+                '</button>' +
+              '</div>'
+            )
+          : "";
+
+        return (
+          '<article class="pub-card">' +
+            '<div class="pub-meta">' +
+              '<div class="pub-author">' +
+                '<img src="' + escapeHTML(logoSrc) + '" alt="Siklab">' +
+                '<span>Siklab • Lapuz NHS</span>' +
+                '<span class="verified-badge" style="width:18px;height:18px;font-size:0.65rem;"><i class="fa-solid fa-check"></i></span>' +
+              '</div>' +
+              '<div class="pub-meta-right">' +
+                '<span class="pub-tag">' + escapeHTML(pub.category) + '</span>' +
+                adminControlsHtml +
+              '</div>' +
+            '</div>' +
+            '<h3 class="pub-title">' + escapeHTML(pub.title) + '</h3>' +
+            (pub.imageUrl ? '<img class="pub-attachment-img" src="' + escapeHTML(pub.imageUrl) + '" alt="' + escapeHTML(pub.title) + '">' : '') +
+            '<p class="pub-body">' + escapeHTML(pub.body) + '</p>' +
+            '<div class="pub-footer-note">' +
+              '<span><i class="fa-regular fa-calendar"></i> ' + escapeHTML(pub.date) + '</span>' +
+              '<span>Comments &amp; reactions disabled for public readers</span>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join("");
+    }
+
+    function renderReelsFeed() {
+      const container = document.getElementById("reelsFeed");
+      container.innerHTML = state.reels.map(function(reel) {
+        const videoBlock = reel.videoUrl
+          ? '<video controls preload="metadata" src="' + escapeHTML(reel.videoUrl) + '"></video>'
+          : '<div style="padding:48px 20px;text-align:center;background:#1d060a;color:#f3d59b;font-size:0.9rem;">' +
+              '<i class="fa-solid fa-film" style="font-size:1.6rem;display:block;margin-bottom:8px;"></i>' +
+              'Admin Video Reel • Select a video file in Admin Portal to play' +
+            '</div>';
+
+        return (
+          '<article class="reel-card">' +
+            videoBlock +
+            '<div class="reel-info">' +
+              '<h4>' + escapeHTML(reel.title) + '</h4>' +
+              '<p>' + escapeHTML(reel.description) + '</p>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join("");
+    }
+
+    function renderAlbumsFeed() {
+      const container = document.getElementById("albumsFeed");
+      container.innerHTML = state.albums.map(function(album) {
+        const countLabel = album.photos.length + (album.photos.length === 1 ? " Photo" : " Photos");
+        const photosHtml = album.photos.map(function(photo) {
+          return (
+            '<figure class="photo-tile">' +
+              '<img src="' + escapeHTML(photo.url) + '" alt="' + escapeHTML(photo.caption) + '">' +
+              '<figcaption class="photo-caption">' + escapeHTML(photo.caption) + '</figcaption>' +
+            '</figure>'
+          );
+        }).join("");
+
+        return (
+          '<section class="album-group">' +
+            '<div class="album-group-header">' +
+              '<h3><i class="fa-solid fa-folder-open"></i> ' + escapeHTML(album.albumName) + '</h3>' +
+              '<span class="pub-tag">' + escapeHTML(countLabel) + '</span>' +
+            '</div>' +
+            '<div class="album-photos">' + photosHtml + '</div>' +
+          '</section>'
+        );
+      }).join("");
+    }
+
+    document.addEventListener("click", function() {
+      closeAllPostMenus();
+    });
+
+    document.getElementById("adminPassInput").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") {
+        verifyAdminPasskey();
+      }
+    });
+
+    registerBrowserAppCapabilities();
+    renderFollowState();
+    syncAll(false);
+    setInterval(function() {
+      syncAll(false);
+    }, SIKLAB_CONFIG.POLL_INTERVAL_MS);
+  </script>
+</body>
+</html>
