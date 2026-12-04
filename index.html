@@ -1628,6 +1628,96 @@
       }).join("");
     }
 
+        let realtimeSocket = null;
+    let realtimeHeartbeat = null;
+    let realtimeReconnectTimer = null;
+
+    function getSupabaseRealtimeWsUrl() {
+      const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
+      const wsBase = baseUrl.replace(/^https:\/\//i, "wss://").replace(/^http:\/\//i, "ws://");
+      const apiKey = encodeURIComponent(SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim());
+      return wsBase + "/realtime/v1/websocket?apikey=" + apiKey + "&vsn=1.0.0";
+    }
+
+    async function handleRealtimeNewPost(row) {
+      if (!row || !row.id) return;
+
+      const rowId = Number(row.id);
+      if (rowId <= state.lastLatestId) return;
+      state.lastLatestId = rowId;
+
+      await syncAll(false);
+
+      if (state.isFollowing) {
+        const shortNotif = buildShortPostNotification(row.title, row.body, row.category);
+        await triggerSafeNotification(shortNotif.title, shortNotif.body);
+      }
+    }
+
+    function subscribeToRealtimePosts() {
+      if (!hasSupabaseConfig() || typeof WebSocket === "undefined") return;
+      if (realtimeSocket && (realtimeSocket.readyState === WebSocket.OPEN || realtimeSocket.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+
+      clearTimeout(realtimeReconnectTimer);
+      clearInterval(realtimeHeartbeat);
+
+      const ws = new WebSocket(getSupabaseRealtimeWsUrl());
+      realtimeSocket = ws;
+
+      ws.addEventListener("open", function() {
+        const joinMsg = {
+          topic: "realtime:public:" + SIKLAB_CONFIG.SUPABASE_TABLE,
+          event: "phx_join",
+          payload: {
+            config: {
+              postgres_changes: [
+                {
+                  event: "INSERT",
+                  schema: SIKLAB_CONFIG.SUPABASE_SCHEMA || "public",
+                  table: SIKLAB_CONFIG.SUPABASE_TABLE
+                }
+              ]
+            }
+          },
+          ref: "1"
+        };
+        ws.send(JSON.stringify(joinMsg));
+
+        realtimeHeartbeat = setInterval(function() {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              topic: "phoenix",
+              event: "heartbeat",
+              payload: {},
+              ref: String(Date.now())
+            }));
+          }
+        }, 25000);
+      });
+
+      ws.addEventListener("message", function(event) {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.event === "postgres_changes" && msg.payload && msg.payload.data && msg.payload.data.type === "INSERT") {
+            handleRealtimeNewPost(msg.payload.data.record);
+          }
+        } catch (err) {
+          // Ignore malformed heartbeat or control frames
+        }
+      });
+
+      ws.addEventListener("close", function() {
+        clearInterval(realtimeHeartbeat);
+        realtimeReconnectTimer = setTimeout(subscribeToRealtimePosts, 5000);
+      });
+
+      ws.addEventListener("error", function() {
+        ws.close();
+      });
+    }
+
     function renderAlbumsFeed() {
       const container = document.getElementById("albumsFeed");
       container.innerHTML = state.albums.map(function(album) {
