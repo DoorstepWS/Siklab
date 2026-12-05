@@ -761,17 +761,22 @@
   </div>
 
   <script>
-    const SIKLAB_CONFIG = Object.freeze({
+
+        const SIKLAB_CONFIG = Object.freeze({
       ADMIN_PASS: "304554/siklab",
       STORAGE_KEY: "siklab_lapuz_nhs_v1",
-      SUPABASE_URL: "https://nqbpocylblgvpjhgadnt.supabase.co",
-      SUPABASE_ANON_KEY: "sb_publishable_NVCw8kvuXlD_5IGF9_cyxw_1TizzYQN",
+      SUPABASE_URL: "",
+      SUPABASE_ANON_KEY: "",
       SUPABASE_SCHEMA: "public",
       SUPABASE_TABLE: "Siklab posts",
-      POLL_INTERVAL_MS: 15000,
+      POLL_INTERVAL_MS: 120000,
       APP_NAME: "Siklab • Lapuz NHS",
       APP_SHORT_NAME: "Siklab"
     });
+
+    const MAX_IMAGE_BYTES = 2 * 1024 * 1024;   // 2 MB for images
+    const MAX_VIDEO_BYTES = 524288000;       // 500 MB for videos
+    const MEDIA_BUCKET = "siklab-media";
 
     const logoSrc = document.getElementById("siklabCoverLogo").src;
 
@@ -867,6 +872,12 @@
       lastLatestId: 0,
       editingPostId: null
     };
+
+    let lastSyncedSignature = "";
+
+    function formatSyncClock() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
 
     function escapeHTML(str) {
       return String(str ?? "")
@@ -1181,6 +1192,31 @@
       writeLocalStorage();
     }
 
+    async function uploadVideoToSupabaseStorage(file, recordId) {
+      const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
+      const safeExt = (file.name.split(".").pop() || "mp4").replace(/[^a-zA-Z0-9]/g, "");
+      const objectPath = "reels/" + recordId + "." + safeExt;
+      const uploadUrl = baseUrl + "/storage/v1/object/" + encodeURIComponent(MEDIA_BUCKET) + "/" + objectPath;
+
+      const res = await fetch(uploadUrl, {
+        method: "POST",
+        headers: {
+          "apikey": SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim(),
+          "Authorization": "Bearer " + SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim(),
+          "Content-Type": file.type || "video/mp4",
+          "x-upsert": "true"
+        },
+        body: file
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error("Storage upload failed (" + res.status + "): " + errText);
+      }
+
+      return baseUrl + "/storage/v1/object/public/" + encodeURIComponent(MEDIA_BUCKET) + "/" + objectPath;
+    }
+
     async function pushToSupabase(record) {
       if (!hasSupabaseConfig()) return false;
       const url = getSupabaseTableUrl("");
@@ -1281,8 +1317,14 @@
           state.lastLatestId = newestId;
           applyRowsToState(rows);
 
-          const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          statusText.textContent = "Multi-User Feed Active (" + rows.length + " posts) • Synced at " + nowLabel;
+          const feedSignature = rows.length + ":" + newestId;
+          if (manual || feedSignature !== lastSyncedSignature || !statusText.dataset.hasSynced) {
+            lastSyncedSignature = feedSignature;
+            statusText.dataset.hasSynced = "1";
+            statusText.dataset.lastSyncTime = formatSyncClock();
+          }
+          const displayTime = statusText.dataset.lastSyncTime || formatSyncClock();
+          statusText.textContent = "Multi-User Feed Active (" + rows.length + " posts) • Synced at " + displayTime;
         } catch (err) {
           statusText.textContent = "Saved in localStorage (" + err.message + ")";
         }
@@ -1363,7 +1405,7 @@
           }
         }, 25000);
       });
-      
+
       ws.addEventListener("message", function(event) {
         try {
           const msg = JSON.parse(event.data);
@@ -1377,11 +1419,13 @@
 
       ws.addEventListener("close", function() {
         clearInterval(realtimeHeartbeat);
-        realtimeReconnectTimer = setTimeout(subscribeToRealtimePosts, 5000);
+        realtimeSocket = null;
+        clearTimeout(realtimeReconnectTimer);
+        realtimeReconnectTimer = setTimeout(subscribeToRealtimePosts, 10000);
       });
 
       ws.addEventListener("error", function() {
-        ws.close();
+        clearInterval(realtimeHeartbeat);
       });
     }
 
@@ -1399,25 +1443,36 @@
         return;
       }
 
-      if (file && file.size > 1500000) {
-        alert("Please choose a file under 1.5 MB so it saves cleanly.");
-        return;
+      if (file) {
+        const isVideo = file.type.startsWith("video/");
+        if (isVideo && file.size > MAX_VIDEO_BYTES) {
+          alert("Please choose a video under 500 MB.");
+          return;
+        }
+        if (!isVideo && file.size > MAX_IMAGE_BYTES) {
+          alert("Please choose an image under 2 MB so it saves cleanly.");
+          return;
+        }
       }
 
       let mediaData = "";
       let mediaType = "none";
-      if (file) {
-        mediaData = await fileToDataURL(file);
-        mediaType = file.type.startsWith("video/") ? "video" : "image";
-      }
-
       const dateLabel = new Date().toLocaleDateString("en-US", {
         month: "long",
         day: "numeric",
         year: "numeric"
       });
-
       const recordId = Date.now();
+
+      if (file) {
+        mediaType = file.type.startsWith("video/") ? "video" : "image";
+        if (mediaType === "video" && hasSupabaseConfig()) {
+          mediaData = await uploadVideoToSupabaseStorage(file, recordId);
+        } else {
+          mediaData = await fileToDataURL(file);
+        }
+      }
+
       state.lastLatestId = recordId;
 
       state.publications.unshift({
@@ -1743,147 +1798,6 @@
       }
     });
 
-        const MAX_IMAGE_BYTES = 2 * 1024 * 1024;   // 2 MB for images
-    const MAX_VIDEO_BYTES = 524288000;       // 500 MB for videos
-    const MEDIA_BUCKET = "siklab-media";
-
-    async function uploadVideoToSupabaseStorage(file, recordId) {
-      const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
-      const safeExt = (file.name.split(".").pop() || "mp4").replace(/[^a-zA-Z0-9]/g, "");
-      const objectPath = "reels/" + recordId + "." + safeExt;
-      const uploadUrl = baseUrl + "/storage/v1/object/" + encodeURIComponent(MEDIA_BUCKET) + "/" + objectPath;
-
-      const res = await fetch(uploadUrl, {
-        method: "POST",
-        headers: {
-          "apikey": SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim(),
-          "Authorization": "Bearer " + SIKLAB_CONFIG.SUPABASE_ANON_KEY.trim(),
-          "Content-Type": file.type || "video/mp4",
-          "x-upsert": "true"
-        },
-        body: file
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error("Storage upload failed (" + res.status + "): " + errText);
-      }
-
-      return baseUrl + "/storage/v1/object/public/" + encodeURIComponent(MEDIA_BUCKET) + "/" + objectPath;
-    }
-
-    async function publishAdminItem() {
-      if (!state.isAdmin) return;
-
-      const category = document.getElementById("postCategory").value.trim() || "General";
-      const title = document.getElementById("postTitle").value.trim();
-      const fileInput = document.getElementById("postMediaFile");
-      const file = fileInput.files && fileInput.files[0];
-      const body = document.getElementById("postBody").value.trim();
-
-      if (!title) {
-        alert("Please enter a headline or caption.");
-        return;
-      }
-
-      if (file) {
-        const isVideo = file.type.startsWith("video/");
-        if (isVideo && file.size > MAX_VIDEO_BYTES) {
-          alert("Please choose a video under 500 MB.");
-          return;
-        }
-        if (!isVideo && file.size > MAX_IMAGE_BYTES) {
-          alert("Please choose an image under 2 MB so it saves cleanly.");
-          return;
-        }
-      }
-
-      let mediaData = "";
-      let mediaType = "none";
-      const dateLabel = new Date().toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric"
-      });
-      const recordId = Date.now();
-
-      if (file) {
-        mediaType = file.type.startsWith("video/") ? "video" : "image";
-        if (mediaType === "video" && hasSupabaseConfig()) {
-          mediaData = await uploadVideoToSupabaseStorage(file, recordId);
-        } else {
-          mediaData = await fileToDataURL(file);
-        }
-      }
-
-      state.lastLatestId = recordId;
-
-      state.publications.unshift({
-        id: recordId,
-        category: category,
-        title: title,
-        body: body || "Official Siklab publication entry.",
-        mediaType: mediaType,
-        mediaUrl: mediaData,
-        imageUrl: mediaType === "image" ? mediaData : "",
-        videoUrl: mediaType === "video" ? mediaData : "",
-        date: dateLabel
-      });
-
-      if (mediaType === "video" && mediaData) {
-        state.reels.unshift({
-          id: recordId,
-          title: title,
-          description: body || category,
-          videoUrl: mediaData
-        });
-      } else if (mediaType === "image" && mediaData) {
-        let album = state.albums.find(function(a) {
-          return a.albumName.toLowerCase() === category.toLowerCase();
-        });
-        if (!album) {
-          album = { albumName: category, photos: [] };
-          state.albums.unshift(album);
-        }
-        album.photos.unshift({ id: recordId, url: mediaData, caption: title });
-      }
-
-      writeLocalStorage();
-
-      if (hasSupabaseConfig()) {
-        try {
-          await pushToSupabase({
-            id: recordId,
-            section: "home",
-            category: category,
-            title: title,
-            body: body || category,
-            media_url: mediaData,
-            date_label: dateLabel
-          });
-          await syncAll(true);
-        } catch (err) {
-          alert("Saved locally in localStorage, but Supabase sync failed:\n" + err.message);
-        }
-      } else {
-        renderHomeFeed();
-        renderReelsFeed();
-        renderAlbumsFeed();
-      }
-
-      if (state.isFollowing) {
-        const shortPostNotif = buildShortPostNotification(title, body, category);
-        await triggerSafeNotification(shortPostNotif.title, shortPostNotif.body);
-      }
-
-      document.getElementById("postTitle").value = "";
-      document.getElementById("postBody").value = "";
-      fileInput.value = "";
-      document.getElementById("uploadPreviewBox").style.display = "none";
-
-      alert("Published successfully!");
-    }
-
     registerBrowserAppCapabilities();
     renderFollowState();
     syncAll(false);
@@ -1891,6 +1805,7 @@
     setInterval(function() {
       syncAll(false);
     }, SIKLAB_CONFIG.POLL_INTERVAL_MS);
+    
   </script>
 </body>
 </html>
