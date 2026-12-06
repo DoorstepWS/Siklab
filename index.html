@@ -1262,6 +1262,7 @@ body:not(.admin-unlocked) .admin-only-page {
   SUPABASE_ANON_KEY: "sb_publishable_NVCw8kvuXlD_5IGF9_cyxw_1TizzYQN",
   SUPABASE_SCHEMA: "public",
   SUPABASE_TABLE: "Siklab posts",
+  COMMUNITY_TABLE: "siklab_community_posts",
   POLL_INTERVAL_MS: 120000,
   APP_NAME: "Siklab • Lapuz NHS",
   APP_SHORT_NAME: "Siklab"
@@ -1277,6 +1278,7 @@ const DEFAULT_DATA = {
   isFollowing: false,
   cookieNoticeSeen: false,
   communityUser: null,
+  likedPostIds: [],
   communityPosts: [
     {
       id: 101,
@@ -1374,6 +1376,7 @@ function readLocalStorage() {
       isFollowing: Boolean(parsed.isFollowing),
       cookieNoticeSeen: Boolean(parsed.cookieNoticeSeen),
       communityUser: parsed.communityUser && typeof parsed.communityUser === "object" ? parsed.communityUser : null,
+      likedPostIds: Array.isArray(parsed.likedPostIds) ? parsed.likedPostIds.map(String) : [],
       communityPosts: Array.isArray(parsed.communityPosts) ? parsed.communityPosts : cloneData(DEFAULT_DATA.communityPosts),
       publications: Array.isArray(parsed.publications) ? parsed.publications : cloneData(DEFAULT_DATA.publications),
       reels: Array.isArray(parsed.reels) ? parsed.reels : cloneData(DEFAULT_DATA.reels),
@@ -1425,6 +1428,7 @@ function writeLocalStorage() {
     isFollowing: state.isFollowing,
     cookieNoticeSeen: state.cookieNoticeSeen,
     communityUser: state.communityUser,
+    likedPostIds: state.likedPostIds || [],
     communityPosts: (state.communityPosts || []).slice(0, 50),
     publications: compactPublications.slice(0, 30),
     reels: compactReels.slice(0, 20),
@@ -1545,6 +1549,7 @@ function openCommunityPage() {
   if (popup) popup.classList.remove("show");
   renderCommunityState();
   showSubpage("communityPage");
+  syncCommunityFromSupabase();
 }
 
 function openSettingsPage() {
@@ -1602,7 +1607,6 @@ function submitCommunitySignup() {
 
   errorEl.style.display = "none";
 
-  // Built-in @Siklab account requires the admin passkey to become Admin; otherwise signs in as Reader
   const isBuiltinAdmin =
     handle.toLowerCase() === SIKLAB_CONFIG.BUILTIN_ADMIN_HANDLE.toLowerCase() &&
     password === SIKLAB_CONFIG.ADMIN_PASS;
@@ -1621,6 +1625,7 @@ function submitCommunitySignup() {
   renderRoleNavigation();
   renderHomeFeed();
   renderCommunityState();
+  syncCommunityFromSupabase();
 }
 
 function signOutCommunityUser() {
@@ -1647,7 +1652,105 @@ function openSettingsPanel(panelName) {
   }
 }
 
-function publishCommunityPost() {
+function getCommunityTableUrl(querySuffix) {
+  const baseUrl = SIKLAB_CONFIG.SUPABASE_URL.trim().replace(/\/$/, "");
+  const encodedTable = encodeURIComponent(SIKLAB_CONFIG.COMMUNITY_TABLE.trim());
+  return baseUrl + "/rest/v1/" + encodedTable + (querySuffix || "");
+}
+
+function applyCommunityRowsToState(rows) {
+  const likedSet = new Set((state.likedPostIds || []).map(String));
+  state.communityPosts = (rows || []).map(function(r) {
+    const idStr = String(r.id);
+    const parsedComments = Array.isArray(r.comments) ? r.comments : [];
+    return {
+      id: r.id,
+      author: formatAtUsername(r.author),
+      role: r.role || "Reader",
+      text: r.text || "",
+      date: r.date_label || "Recent",
+      likes: Number(r.likes || 0),
+      likedByMe: likedSet.has(idStr),
+      comments: parsedComments.map(function(c, idx) {
+        return {
+          id: c.id || (r.id + "-" + idx),
+          author: formatAtUsername(c.author),
+          text: c.text || ""
+        };
+      })
+    };
+  });
+  writeLocalStorage();
+}
+
+async function syncCommunityFromSupabase() {
+  if (!hasSupabaseConfig()) return;
+  try {
+    const url = getCommunityTableUrl("?select=*&order=id.desc");
+    const res = await fetch(url, {
+      headers: getSupabaseHeaders({}, false)
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    applyCommunityRowsToState(rows);
+    renderCommunityFeed();
+  } catch (err) {
+    // Keep cached local posts if offline
+  }
+}
+
+async function insertCommunityPostToSupabase(postRecord) {
+  if (!hasSupabaseConfig()) return false;
+  const res = await fetch(getCommunityTableUrl(""), {
+    method: "POST",
+    headers: getSupabaseHeaders({
+      "Content-Type": "application/json",
+      "Prefer": "return=representation"
+    }, true),
+    body: JSON.stringify(postRecord)
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error("Community insert failed (" + res.status + "): " + errText);
+  }
+  return true;
+}
+
+async function patchCommunityPostInSupabase(postId, updates) {
+  if (!hasSupabaseConfig()) return false;
+  const url = getCommunityTableUrl("?id=eq." + encodeURIComponent(String(postId)));
+  const res = await fetch(url, {
+    method: "PATCH",
+    headers: getSupabaseHeaders({
+      "Content-Type": "application/json",
+      "Prefer": "return=representation"
+    }, true),
+    body: JSON.stringify(updates)
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error("Community update failed (" + res.status + "): " + errText);
+  }
+  return true;
+}
+
+async function deleteCommunityPostFromSupabase(postId) {
+  if (!hasSupabaseConfig()) return false;
+  const url = getCommunityTableUrl("?id=eq." + encodeURIComponent(String(postId)));
+  const res = await fetch(url, {
+    method: "DELETE",
+    headers: getSupabaseHeaders({
+      "Prefer": "return=representation"
+    }, true)
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error("Community delete failed (" + res.status + "): " + errText);
+  }
+  return true;
+}
+
+async function publishCommunityPost() {
   if (!state.communityUser || !state.communityUser.username) {
     alert("Please sign up first to post in Community.");
     return;
@@ -1666,7 +1769,7 @@ function publishCommunityPost() {
     year: "numeric"
   });
 
-  state.communityPosts.unshift({
+  const newPost = {
     id: Date.now(),
     author: formatAtUsername(state.communityUser.username),
     role: getCurrentUserRole(),
@@ -1675,11 +1778,29 @@ function publishCommunityPost() {
     likes: 0,
     likedByMe: false,
     comments: []
-  });
+  };
 
+  state.communityPosts.unshift(newPost);
   writeLocalStorage();
   textarea.value = "";
   renderCommunityFeed();
+
+  if (hasSupabaseConfig()) {
+    try {
+      await insertCommunityPostToSupabase({
+        id: newPost.id,
+        author: newPost.author,
+        role: newPost.role,
+        text: newPost.text,
+        date_label: newPost.date,
+        likes: 0,
+        comments: []
+      });
+      await syncCommunityFromSupabase();
+    } catch (err) {
+      alert("Saved locally, but Community Supabase sync failed:\n" + err.message);
+    }
+  }
 }
 
 function openEditCommunityPostModal(postId) {
@@ -1698,8 +1819,9 @@ function closeEditCommunityPostModal() {
   document.getElementById("editCommunityPostModal").classList.remove("open");
 }
 
-function saveEditedCommunityPost() {
+async function saveEditedCommunityPost() {
   if (state.editingCommunityPostId === null) return;
+  const postId = state.editingCommunityPostId;
   const updatedText = document.getElementById("editCommunityPostText").value.trim();
   if (!updatedText) {
     alert("Post text cannot be empty.");
@@ -1707,7 +1829,7 @@ function saveEditedCommunityPost() {
   }
 
   state.communityPosts = state.communityPosts.map(function(post) {
-    if (String(post.id) === String(state.editingCommunityPostId) && canManageCommunityItem(post.author)) {
+    if (String(post.id) === String(postId) && canManageCommunityItem(post.author)) {
       return { ...post, text: updatedText };
     }
     return post;
@@ -1716,9 +1838,18 @@ function saveEditedCommunityPost() {
   writeLocalStorage();
   closeEditCommunityPostModal();
   renderCommunityFeed();
+
+  if (hasSupabaseConfig()) {
+    try {
+      await patchCommunityPostInSupabase(postId, { text: updatedText });
+      await syncCommunityFromSupabase();
+    } catch (err) {
+      alert("Updated locally, but Community sync failed:\n" + err.message);
+    }
+  }
 }
 
-function deleteCommunityPost(postId) {
+async function deleteCommunityPost(postId) {
   const post = state.communityPosts.find(function(item) {
     return String(item.id) === String(postId);
   });
@@ -1730,29 +1861,57 @@ function deleteCommunityPost(postId) {
   });
   writeLocalStorage();
   renderCommunityFeed();
+
+  if (hasSupabaseConfig()) {
+    try {
+      await deleteCommunityPostFromSupabase(postId);
+      await syncCommunityFromSupabase();
+    } catch (err) {
+      alert("Removed locally, but Community delete sync failed:\n" + err.message);
+    }
+  }
 }
 
-function toggleCommunityLike(postId) {
+async function toggleCommunityLike(postId) {
   if (!state.communityUser || !state.communityUser.username) {
     alert("Sign up in Community to react with Like.");
     return;
   }
 
+  let updatedLikesCount = 0;
+  const likedSet = new Set((state.likedPostIds || []).map(String));
+  const idStr = String(postId);
+
   state.communityPosts = state.communityPosts.map(function(post) {
-    if (String(post.id) === String(postId)) {
+    if (String(post.id) === idStr) {
       const nextLiked = !post.likedByMe;
       const currentLikes = Number(post.likes || 0);
+      updatedLikesCount = nextLiked ? currentLikes + 1 : Math.max(0, currentLikes - 1);
+      if (nextLiked) {
+        likedSet.add(idStr);
+      } else {
+        likedSet.delete(idStr);
+      }
       return {
         ...post,
         likedByMe: nextLiked,
-        likes: nextLiked ? currentLikes + 1 : Math.max(0, currentLikes - 1)
+        likes: updatedLikesCount
       };
     }
     return post;
   });
 
+  state.likedPostIds = Array.from(likedSet);
   writeLocalStorage();
   renderCommunityFeed();
+
+  if (hasSupabaseConfig()) {
+    try {
+      await patchCommunityPostInSupabase(postId, { likes: updatedLikesCount });
+    } catch (err) {
+      // Ignore transient like sync error
+    }
+  }
 }
 
 function toggleComsecExpand(postId) {
@@ -1760,7 +1919,7 @@ function toggleComsecExpand(postId) {
   renderCommunityFeed();
 }
 
-function submitCommunityComment(postId, event) {
+async function submitCommunityComment(postId, event) {
   if (event) event.preventDefault();
   if (!state.communityUser || !state.communityUser.username) {
     alert("Sign up in Community to comment.");
@@ -1773,17 +1932,19 @@ function submitCommunityComment(postId, event) {
   if (!commentText) return;
 
   const commenterHandle = formatAtUsername(state.communityUser.username);
+  let updatedComments = [];
 
   state.communityPosts = state.communityPosts.map(function(post) {
     if (String(post.id) === String(postId)) {
       const existing = Array.isArray(post.comments) ? post.comments : [];
+      updatedComments = existing.concat([{
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        author: commenterHandle,
+        text: commentText
+      }]);
       return {
         ...post,
-        comments: existing.concat([{
-          id: Date.now() + Math.floor(Math.random() * 1000),
-          author: commenterHandle,
-          text: commentText
-        }])
+        comments: updatedComments
       };
     }
     return post;
@@ -1791,6 +1952,15 @@ function submitCommunityComment(postId, event) {
 
   writeLocalStorage();
   renderCommunityFeed();
+
+  if (hasSupabaseConfig()) {
+    try {
+      await patchCommunityPostInSupabase(postId, { comments: updatedComments });
+      await syncCommunityFromSupabase();
+    } catch (err) {
+      alert("Saved locally, but comment sync failed:\n" + err.message);
+    }
+  }
 }
 
 function openEditCommentModal(postId, commentId) {
@@ -1813,7 +1983,7 @@ function closeEditCommentModal() {
   document.getElementById("editCommentModal").classList.remove("open");
 }
 
-function saveEditedComment() {
+async function saveEditedComment() {
   if (!state.editingCommentInfo) return;
   const { postId, commentId } = state.editingCommentInfo;
   const updatedText = document.getElementById("editCommentText").value.trim();
@@ -1822,25 +1992,37 @@ function saveEditedComment() {
     return;
   }
 
+  let updatedComments = [];
+
   state.communityPosts = state.communityPosts.map(function(post) {
     if (String(post.id) !== String(postId)) return post;
+    updatedComments = (post.comments || []).map(function(c) {
+      if (String(c.id) === String(commentId) && canManageCommunityItem(c.author)) {
+        return { ...c, text: updatedText };
+      }
+      return c;
+    });
     return {
       ...post,
-      comments: (post.comments || []).map(function(c) {
-        if (String(c.id) === String(commentId) && canManageCommunityItem(c.author)) {
-          return { ...c, text: updatedText };
-        }
-        return c;
-      })
+      comments: updatedComments
     };
   });
 
   writeLocalStorage();
   closeEditCommentModal();
   renderCommunityFeed();
+
+  if (hasSupabaseConfig()) {
+    try {
+      await patchCommunityPostInSupabase(postId, { comments: updatedComments });
+      await syncCommunityFromSupabase();
+    } catch (err) {
+      alert("Updated locally, but comment sync failed:\n" + err.message);
+    }
+  }
 }
 
-function deleteCommunityComment(postId, commentId) {
+async function deleteCommunityComment(postId, commentId) {
   const post = state.communityPosts.find(function(p) {
     return String(p.id) === String(postId);
   });
@@ -1851,18 +2033,30 @@ function deleteCommunityComment(postId, commentId) {
   if (!comment || !canManageCommunityItem(comment.author)) return;
   if (!confirm("Delete this comment?")) return;
 
+  let updatedComments = [];
+
   state.communityPosts = state.communityPosts.map(function(item) {
     if (String(item.id) !== String(postId)) return item;
+    updatedComments = (item.comments || []).filter(function(c) {
+      return String(c.id) !== String(commentId);
+    });
     return {
       ...item,
-      comments: (item.comments || []).filter(function(c) {
-        return String(c.id) !== String(commentId);
-      })
+      comments: updatedComments
     };
   });
 
   writeLocalStorage();
   renderCommunityFeed();
+
+  if (hasSupabaseConfig()) {
+    try {
+      await patchCommunityPostInSupabase(postId, { comments: updatedComments });
+      await syncCommunityFromSupabase();
+    } catch (err) {
+      alert("Removed locally, but comment delete sync failed:\n" + err.message);
+    }
+  }
 }
 
 function renderCommunityFeed() {
@@ -2378,6 +2572,8 @@ async function syncAll(manual) {
     statusText.textContent = "Syncing publications...";
   }
 
+  await syncCommunityFromSupabase();
+
   if (hasSupabaseConfig()) {
     try {
       const url = getSupabaseTableUrl("?select=*&order=id.desc");
@@ -2465,7 +2661,7 @@ function subscribeToRealtimePosts() {
   realtimeSocket = ws;
 
   ws.addEventListener("open", function() {
-    const joinMsg = {
+    const joinPubsMsg = {
       topic: "realtime:public:" + SIKLAB_CONFIG.SUPABASE_TABLE,
       event: "phx_join",
       payload: {
@@ -2481,7 +2677,24 @@ function subscribeToRealtimePosts() {
       },
       ref: "1"
     };
-    ws.send(JSON.stringify(joinMsg));
+    const joinCommunityMsg = {
+      topic: "realtime:public:" + SIKLAB_CONFIG.COMMUNITY_TABLE,
+      event: "phx_join",
+      payload: {
+        config: {
+          postgres_changes: [
+            {
+              event: "*",
+              schema: SIKLAB_CONFIG.SUPABASE_SCHEMA || "public",
+              table: SIKLAB_CONFIG.COMMUNITY_TABLE
+            }
+          ]
+        }
+      },
+      ref: "2"
+    };
+    ws.send(JSON.stringify(joinPubsMsg));
+    ws.send(JSON.stringify(joinCommunityMsg));
 
     realtimeHeartbeat = setInterval(function() {
       if (ws.readyState === WebSocket.OPEN) {
@@ -2498,6 +2711,10 @@ function subscribeToRealtimePosts() {
   ws.addEventListener("message", function(event) {
     try {
       const msg = JSON.parse(event.data);
+      if (msg.event === "postgres_changes" && msg.topic && msg.topic.endsWith(":" + SIKLAB_CONFIG.COMMUNITY_TABLE)) {
+        syncCommunityFromSupabase();
+        return;
+      }
       if (msg.event === "postgres_changes" && msg.payload && msg.payload.data && msg.payload.data.type === "INSERT") {
         handleRealtimeNewPost(msg.payload.data.record);
       }
